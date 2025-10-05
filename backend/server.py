@@ -119,8 +119,7 @@ def get_market_indices() -> Dict[str, Any]:
     try:
         indices = {
             'SPY': 'S&P 500',
-            'QQQ': 'NASDAQ 100', 
-            'VIX': 'VIX'
+            'QQQ': 'NASDAQ 100'
         }
         
         results = {}
