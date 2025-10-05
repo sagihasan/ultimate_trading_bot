@@ -262,6 +262,7 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
             entry_price = price
             stop_loss = resistance * 1.02
             take_profit = support * 1.02
+            take_profit_2 = support * 0.98
             position_size_percent = 2.0
             risk_reward = "1:2"
         
