@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Dict, Optional, Any
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone
+import yfinance as yf
+import pandas as pd
+import numpy as np
+import talib as ta
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,32 +29,394 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Initialize LLM Chat
+llm_api_key = os.environ.get('EMERGENT_LLM_KEY')
 
-# Define Models
-class StatusCheck(BaseModel):
+# Models
+class TradingSignal(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    symbol: str
+    signal_type: str  # BUY, SELL, HOLD
+    entry_price: float
+    stop_loss: float
+    take_profit: float
+    take_profit_2: Optional[float] = None
+    risk_reward_ratio: str
+    confidence_score: float
+    order_type: str  # MARKET, LIMIT, STOP_LIMIT
+    position_size_percent: float
+    analysis: str
+    technical_indicators: Dict[str, Any]
+    sector_info: Dict[str, Any]
+    market_indices: Dict[str, Any]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class StockAnalysis(BaseModel):
+    symbol: str
+    current_price: float
+    technical_indicators: Dict[str, Any]
+    sector_performance: Dict[str, Any]
+    market_indices: Dict[str, Any]
+    ai_analysis: str
+    trading_recommendation: TradingSignal
 
-# Add your routes to the router instead of directly to app
+class MarketRequest(BaseModel):
+    symbols: List[str] = ["SPY", "QQQ", "AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "META"]
+    
+class StockRequest(BaseModel):
+    symbol: str
+
+# Helper Functions
+def calculate_technical_indicators(data: pd.DataFrame) -> Dict[str, Any]:
+    """Calculate technical indicators for stock data"""
+    try:
+        # Basic indicators
+        data['SMA_20'] = ta.SMA(data['Close'], timeperiod=20)
+        data['SMA_50'] = ta.SMA(data['Close'], timeperiod=50)
+        data['EMA_12'] = ta.EMA(data['Close'], timeperiod=12)
+        data['EMA_26'] = ta.EMA(data['Close'], timeperiod=26)
+        
+        # RSI
+        data['RSI'] = ta.RSI(data['Close'], timeperiod=14)
+        
+        # MACD
+        data['MACD'], data['MACD_signal'], data['MACD_hist'] = ta.MACD(data['Close'])
+        
+        # Bollinger Bands
+        data['BB_upper'], data['BB_middle'], data['BB_lower'] = ta.BBANDS(data['Close'])
+        
+        # Volume indicators
+        data['Volume_SMA'] = ta.SMA(data['Volume'], timeperiod=20)
+        
+        # Support and Resistance (simplified)
+        recent_high = data['High'].rolling(20).max().iloc[-1]
+        recent_low = data['Low'].rolling(20).min().iloc[-1]
+        
+        latest = data.iloc[-1]
+        
+        return {
+            'price': float(latest['Close']),
+            'sma_20': float(latest['SMA_20']) if pd.notna(latest['SMA_20']) else None,
+            'sma_50': float(latest['SMA_50']) if pd.notna(latest['SMA_50']) else None,
+            'ema_12': float(latest['EMA_12']) if pd.notna(latest['EMA_12']) else None,
+            'ema_26': float(latest['EMA_26']) if pd.notna(latest['EMA_26']) else None,
+            'rsi': float(latest['RSI']) if pd.notna(latest['RSI']) else None,
+            'macd': float(latest['MACD']) if pd.notna(latest['MACD']) else None,
+            'macd_signal': float(latest['MACD_signal']) if pd.notna(latest['MACD_signal']) else None,
+            'bb_upper': float(latest['BB_upper']) if pd.notna(latest['BB_upper']) else None,
+            'bb_lower': float(latest['BB_lower']) if pd.notna(latest['BB_lower']) else None,
+            'volume_vs_avg': float(latest['Volume'] / latest['Volume_SMA']) if pd.notna(latest['Volume_SMA']) else None,
+            'support_level': float(recent_low),
+            'resistance_level': float(recent_high),
+            'price_change_percent': float((latest['Close'] - data['Close'].iloc[-2]) / data['Close'].iloc[-2] * 100) if len(data) > 1 else 0
+        }
+    except Exception as e:
+        logging.error(f"Error calculating indicators: {e}")
+        return {}
+
+def get_market_indices() -> Dict[str, Any]:
+    """Get major market indices performance"""
+    try:
+        indices = {
+            'SPY': 'S&P 500',
+            'QQQ': 'NASDAQ 100', 
+            'VIX': 'VIX'
+        }
+        
+        results = {}
+        for symbol, name in indices.items():
+            try:
+                ticker = yf.Ticker(symbol)
+                hist = ticker.history(period="5d")
+                if not hist.empty:
+                    current_price = hist['Close'].iloc[-1]
+                    prev_price = hist['Close'].iloc[-2] if len(hist) > 1 else current_price
+                    change_percent = (current_price - prev_price) / prev_price * 100
+                    
+                    results[symbol] = {
+                        'name': name,
+                        'price': float(current_price),
+                        'change_percent': float(change_percent),
+                        'trend': 'עליה' if change_percent > 0 else 'ירידה' if change_percent < 0 else 'יציב'
+                    }
+            except Exception as e:
+                logging.error(f"Error getting {symbol}: {e}")
+                continue
+        
+        return results
+    except Exception as e:
+        logging.error(f"Error getting market indices: {e}")
+        return {}
+
+def get_sector_info(symbol: str) -> Dict[str, Any]:
+    """Get sector information for a stock"""
+    try:
+        ticker = yf.Ticker(symbol)
+        info = ticker.info
+        
+        sector = info.get('sector', 'לא ידוע')
+        industry = info.get('industry', 'לא ידוע')
+        
+        # Simplified sector performance (in real app would use sector ETFs)
+        sector_performance = {
+            'sector': sector,
+            'industry': industry,
+            'sector_trend': 'בדיקה נדרשת',  # Would calculate from sector ETF
+            'relative_strength': 'ממוצע'  # Would calculate vs sector
+        }
+        
+        return sector_performance
+    except Exception as e:
+        logging.error(f"Error getting sector info for {symbol}: {e}")
+        return {'sector': 'לא ידוע', 'industry': 'לא ידוע'}
+
+async def get_ai_analysis(symbol: str, technical_data: Dict, sector_data: Dict, market_data: Dict) -> str:
+    """Get AI analysis of the stock"""
+    try:
+        chat = LlmChat(
+            api_key=llm_api_key,
+            session_id=f"trading_analysis_{symbol}",
+            system_message="אתה מומחה מסחר במניות אמריקאיות המתמחה בסווינג טריידינג. תן המלצות מסחר מדויקות ומנומקות בעברית."
+        ).with_model("openai", "gpt-4o")
+        
+        analysis_prompt = f"""
+נתח את המניה {symbol} לצורך סווינג טריידינג:
+
+נתונים טכניים:
+- מחיר נוכחי: {technical_data.get('price', 'N/A')}
+- RSI: {technical_data.get('rsi', 'N/A')}
+- MACD: {technical_data.get('macd', 'N/A')} / Signal: {technical_data.get('macd_signal', 'N/A')}
+- MA20: {technical_data.get('sma_20', 'N/A')} | MA50: {technical_data.get('sma_50', 'N/A')}
+- תמיכה: {technical_data.get('support_level', 'N/A')} | התנגדות: {technical_data.get('resistance_level', 'N/A')}
+- נפח יחסי: {technical_data.get('volume_vs_avg', 'N/A')}
+- שינוי אחוז: {technical_data.get('price_change_percent', 'N/A')}%
+
+מידע סקטור:
+- סקטור: {sector_data.get('sector', 'לא ידוע')}
+- תעשייה: {sector_data.get('industry', 'לא ידוע')}
+
+מדדי שוק:
+- S&P 500: {market_data.get('SPY', {}).get('change_percent', 'N/A')}%
+- NASDAQ: {market_data.get('QQQ', {}).get('change_percent', 'N/A')}%
+- VIX: {market_data.get('VIX', {}).get('price', 'N/A')}
+
+תן ניתוח מקצועי הכולל:
+1. מצב טכני כללי
+2. כיוון המגמה
+3. רמת סיכון (נמוכה/בינונית/גבוהה)
+4. פוטנציאל רווח
+5. המלצה אם להיכנס לעסקה או לא
+6. נמק את ההחלטה
+
+התשובה צריכה להיות מקצועית ובעברית.
+"""
+        
+        user_message = UserMessage(text=analysis_prompt)
+        response = await chat.send_message(user_message)
+        return response
+        
+    except Exception as e:
+        logging.error(f"Error getting AI analysis: {e}")
+        return f"שגיאה בניתוח AI: {str(e)}"
+
+def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str) -> TradingSignal:
+    """Generate trading signal based on technical analysis"""
+    try:
+        price = technical_data.get('price', 0)
+        rsi = technical_data.get('rsi', 50)
+        macd = technical_data.get('macd', 0)
+        macd_signal = technical_data.get('macd_signal', 0)
+        support = technical_data.get('support_level', price * 0.95)
+        resistance = technical_data.get('resistance_level', price * 1.05)
+        
+        # Trading logic
+        signal_type = "HOLD"
+        confidence = 0.5
+        order_type = "MARKET"
+        
+        # Buy conditions
+        if rsi and rsi < 40 and macd and macd_signal and macd > macd_signal and price > support:
+            signal_type = "BUY"
+            confidence = 0.75
+            entry_price = price
+            stop_loss = support * 0.98  # 2% below support
+            take_profit = resistance * 0.98  # Near resistance
+            take_profit_2 = resistance * 1.02  # Above resistance for 1:3
+            
+            # Risk management: 2% of portfolio
+            risk_amount = 0.02
+            position_size = risk_amount / ((entry_price - stop_loss) / entry_price)
+            position_size_percent = min(position_size * 100, 2.0)  # Max 2%
+            
+            # Calculate risk-reward
+            risk = entry_price - stop_loss
+            reward = take_profit - entry_price
+            risk_reward = f"1:{reward/risk:.1f}" if risk > 0 else "1:2"
+            
+            order_type = "LIMIT" if abs(price - entry_price) / price > 0.005 else "MARKET"
+            
+        # Sell conditions  
+        elif rsi and rsi > 70 or (price > resistance * 1.02):
+            signal_type = "SELL"
+            confidence = 0.65
+            entry_price = price
+            stop_loss = resistance * 1.02
+            take_profit = support * 1.02
+            position_size_percent = 2.0
+            risk_reward = "1:2"
+        
+        else:
+            # Hold conditions
+            entry_price = price
+            stop_loss = price * 0.95
+            take_profit = price * 1.04
+            take_profit_2 = price * 1.06
+            position_size_percent = 2.0
+            risk_reward = "1:2"
+        
+        return TradingSignal(
+            symbol=symbol,
+            signal_type=signal_type,
+            entry_price=entry_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            take_profit_2=take_profit_2,
+            risk_reward_ratio=risk_reward,
+            confidence_score=confidence,
+            order_type=order_type,
+            position_size_percent=position_size_percent,
+            analysis=ai_analysis,
+            technical_indicators=technical_data,
+            sector_info={},
+            market_indices={}
+        )
+        
+    except Exception as e:
+        logging.error(f"Error generating trading signal: {e}")
+        # Return safe default signal
+        return TradingSignal(
+            symbol=symbol,
+            signal_type="HOLD",
+            entry_price=technical_data.get('price', 100),
+            stop_loss=technical_data.get('price', 100) * 0.95,
+            take_profit=technical_data.get('price', 100) * 1.04,
+            risk_reward_ratio="1:2",
+            confidence_score=0.3,
+            order_type="MARKET",
+            position_size_percent=2.0,
+            analysis="שגיאה בניתוח",
+            technical_indicators=technical_data,
+            sector_info={},
+            market_indices={}
+        )
+
+# API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "בוט המסחר האוטומטי פעיל"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+@api_router.post("/analyze-stock", response_model=StockAnalysis)
+async def analyze_stock(request: StockRequest):
+    """Analyze a specific stock for trading opportunities"""
+    try:
+        symbol = request.symbol.upper()
+        
+        # Get stock data
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(period="3mo")  # 3 months of data
+        
+        if hist.empty:
+            raise HTTPException(status_code=404, detail=f"לא נמצאו נתונים עבור {symbol}")
+        
+        # Calculate technical indicators
+        technical_data = calculate_technical_indicators(hist)
+        
+        # Get sector information
+        sector_data = get_sector_info(symbol)
+        
+        # Get market indices
+        market_data = get_market_indices()
+        
+        # Get AI analysis
+        ai_analysis = await get_ai_analysis(symbol, technical_data, sector_data, market_data)
+        
+        # Generate trading signal
+        trading_signal = generate_trading_signal(symbol, technical_data, ai_analysis)
+        
+        # Save to database
+        signal_dict = trading_signal.dict()
+        signal_dict['created_at'] = signal_dict['created_at'].isoformat()
+        await db.trading_signals.insert_one(signal_dict)
+        
+        return StockAnalysis(
+            symbol=symbol,
+            current_price=technical_data.get('price', 0),
+            technical_indicators=technical_data,
+            sector_performance=sector_data,
+            market_indices=market_data,
+            ai_analysis=ai_analysis,
+            trading_recommendation=trading_signal
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error analyzing stock {request.symbol}: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בניתוח המניה: {str(e)}")
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+@api_router.post("/market-scan", response_model=List[StockAnalysis])
+async def market_scan(request: MarketRequest):
+    """Scan multiple stocks for trading opportunities"""
+    try:
+        results = []
+        
+        for symbol in request.symbols[:5]:  # Limit to 5 stocks to avoid timeouts
+            try:
+                stock_request = StockRequest(symbol=symbol)
+                analysis = await analyze_stock(stock_request)
+                results.append(analysis)
+            except Exception as e:
+                logging.error(f"Error analyzing {symbol}: {e}")
+                continue
+        
+        return results
+        
+    except Exception as e:
+        logging.error(f"Error in market scan: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בסריקת השוק: {str(e)}")
+
+@api_router.get("/trading-signals", response_model=List[TradingSignal])
+async def get_trading_signals():
+    """Get recent trading signals"""
+    try:
+        signals = await db.trading_signals.find().sort("created_at", -1).limit(20).to_list(20)
+        
+        parsed_signals = []
+        for signal in signals:
+            # Convert ISO string back to datetime for Pydantic
+            if isinstance(signal.get('created_at'), str):
+                signal['created_at'] = datetime.fromisoformat(signal['created_at'].replace('Z', '+00:00'))
+            parsed_signals.append(TradingSignal(**signal))
+        
+        return parsed_signals
+        
+    except Exception as e:
+        logging.error(f"Error getting trading signals: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת אותות מסחר: {str(e)}")
+
+@api_router.get("/market-overview")
+async def market_overview():
+    """Get market overview with indices"""
+    try:
+        market_data = get_market_indices()
+        return {
+            "market_indices": market_data,
+            "market_sentiment": "חיובי" if market_data.get('SPY', {}).get('change_percent', 0) > 0 else "שלילי",
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logging.error(f"Error getting market overview: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סקירת השוק: {str(e)}")
 
 # Include the router in the main app
 app.include_router(api_router)
