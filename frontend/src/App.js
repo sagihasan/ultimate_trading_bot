@@ -376,16 +376,34 @@ const TradingDashboard = () => {
                 >
                   {loading ? 'מנתח...' : 'נתח'}
                 </Button>
+                <Button 
+                  onClick={() => setShowStockPicker(true)}
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                  data-testid="stock-picker-btn"
+                >
+                  בחר מניה
+                </Button>
               </div>
 
-              <Button 
-                onClick={scanMarket} 
-                disabled={loading}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
-                data-testid="market-scan-btn"
-              >
-                {loading ? 'סורק שוק...' : 'סריקת שוק מלאה'}
-              </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <Button 
+                  onClick={scanMarket} 
+                  disabled={loading}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  data-testid="market-scan-btn"
+                >
+                  {loading ? 'סורק שוק...' : 'סריקת שוק מובחרת'}
+                </Button>
+                
+                <Button 
+                  onClick={() => performBulkScan()}
+                  disabled={bulkScanLoading}
+                  className="bg-orange-600 hover:bg-orange-700 text-white"
+                  data-testid="bulk-scan-btn"
+                >
+                  {bulkScanLoading ? 'סורק כל השוק...' : 'סריקת שוק מלאה'}
+                </Button>
+              </div>
 
               {error && (
                 <Alert className="border-red-200 bg-red-50">
