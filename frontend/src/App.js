@@ -418,7 +418,7 @@ const TradingDashboard = () => {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <Button 
                   onClick={scanMarket} 
                   disabled={loading}
@@ -435,6 +435,15 @@ const TradingDashboard = () => {
                   data-testid="bulk-scan-btn"
                 >
                   {bulkScanLoading ? 'סורק כל השוק...' : 'סריקת שוק מלאה'}
+                </Button>
+
+                <Button 
+                  onClick={() => setShowSectorAnalysis(true)}
+                  disabled={sectorAnalysisLoading}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  data-testid="sector-analysis-btn"
+                >
+                  {sectorAnalysisLoading ? 'מנתח סקטורים...' : 'ניתוח סקטורים'}
                 </Button>
               </div>
 
