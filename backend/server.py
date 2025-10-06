@@ -275,35 +275,47 @@ async def get_ai_analysis(symbol: str, technical_data: Dict, fundamental_data: D
         ).with_model("openai", "gpt-4o")
         
         analysis_prompt = f"""
-נתח את המניה {symbol} לצורך סווינג טריידינג:
+נתח את המניה {symbol} לצורך סווינג טריידינג עם ניתוח טכני ופונדמנטלי:
 
-נתונים טכניים:
-- מחיר נוכחי: {technical_data.get('price', 'N/A')}
+=== נתונים טכניים ===
+- מחיר נוכחי: ${technical_data.get('price', 'N/A')}
 - RSI: {technical_data.get('rsi', 'N/A')}
 - MACD: {technical_data.get('macd', 'N/A')} / Signal: {technical_data.get('macd_signal', 'N/A')}
-- MA20: {technical_data.get('sma_20', 'N/A')} | MA50: {technical_data.get('sma_50', 'N/A')}
-- תמיכה: {technical_data.get('support_level', 'N/A')} | התנגדות: {technical_data.get('resistance_level', 'N/A')}
+- MA20: ${technical_data.get('sma_20', 'N/A')} | MA50: ${technical_data.get('sma_50', 'N/A')}
+- תמיכה: ${technical_data.get('support_level', 'N/A')} | התנגדות: ${technical_data.get('resistance_level', 'N/A')}
 - נפח יחסי: {technical_data.get('volume_vs_avg', 'N/A')}
-- שינוי אחוז: {technical_data.get('price_change_percent', 'N/A')}%
+- שינוי אחוז יומי: {technical_data.get('price_change_percent', 'N/A')}%
 
-מידע סקטור:
-- סקטור: {sector_data.get('sector', 'לא ידוע')}
-- תעשייה: {sector_data.get('industry', 'לא ידוע')}
+=== ניתוח פונדמנטלי ===
+- סקטור: {fundamental_data.get('sector', 'לא ידוע')} | תעשייה: {fundamental_data.get('industry', 'לא ידוע')}
+- שווי שוק: ${fundamental_data.get('market_cap_billions', 'N/A')}B
+- מכפיל P/E: {fundamental_data.get('pe_ratio', 'N/A')} | P/E צופה פני עתיד: {fundamental_data.get('forward_pe', 'N/A')}
+- צמיחת הכנסות: {fundamental_data.get('revenue_growth_percent', 'N/A')}% | צמיחת רווחים: {fundamental_data.get('earnings_growth_percent', 'N/A')}%
+- מרווח רווח: {fundamental_data.get('profit_margins_percent', 'N/A')}%
+- יחס חוב להון: {fundamental_data.get('debt_to_equity', 'N/A')}
+- המלצת אנליסטים: {fundamental_data.get('analyst_recommendation', 'N/A')}
+- מחיר יעד: ${fundamental_data.get('target_price', 'N/A')} (פוטנציאל: {fundamental_data.get('upside_potential_percent', 'N/A')}%)
+- בטא: {fundamental_data.get('beta', 'N/A')} | רמת סיכון: {fundamental_data.get('risk_level', 'N/A')}
+- פוטנציאל צמיחה: {fundamental_data.get('growth_potential', 'N/A')}
+- בריאות פיננסית: {fundamental_data.get('financial_health', 'N/A')}
 
-מדדי שוק:
-- S&P 500: {market_data.get('SPY', {}).get('change_percent', 'N/A')}%
+=== מצב השוק הכללי ===
+- S&P 500: {market_data.get('SPY', {}).get('change_percent', 'N/A')}% | P/E: {market_data.get('SPY', {}).get('pe_ratio', 'N/A')}
 - NASDAQ: {market_data.get('QQQ', {}).get('change_percent', 'N/A')}%
-- VIX: {market_data.get('VIX', {}).get('price', 'N/A')}
+- VIX (פחד): {market_data.get('^VIX', {}).get('price', 'N/A')}
+- שלב שוק: {market_data.get('market_analysis', {}).get('market_phase', 'N/A')}
 
-תן ניתוח מקצועי הכולל:
+תן ניתוח מקיף הכולל:
 1. מצב טכני כללי
-2. כיוון המגמה
-3. רמת סיכון (נמוכה/בינונית/גבוהה)
-4. פוטנציאל רווח
-5. המלצה אם להיכנס לעסקה או לא
-6. נמק את ההחלטה
+2. מצב פונדמנטלי (הערכת שווי, צמיחה, בריאות פיננסית)
+3. כיוון המגמה (קצר וארוך טווח)
+4. רמת סיכון (נמוכה/בינונית/גבוהה) עם נימוק
+5. פוטנציאל רווח/הפסד צפוי
+6. השפעת מצב השוק הכללי
+7. המלצה סופית: קניה/מכירה/החזקה
+8. אסטרטגיה מומלצת (זמן החזקה, רמת סיכון)
 
-התשובה צריכה להיות מקצועית ובעברית.
+התשובה צריכה להיות מקצועית ומפורטת בעברית.
 """
         
         user_message = UserMessage(text=analysis_prompt)
