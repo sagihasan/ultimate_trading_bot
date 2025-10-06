@@ -173,6 +173,23 @@ const TradingDashboard = () => {
     }
   };
 
+  const translate_sector_name = (sector) => {
+    const translations = {
+      'Technology': 'טכנולוגיה',
+      'Healthcare': 'בריאות',
+      'Financial Services': 'שירותים פיננסיים',
+      'Consumer Cyclical': 'צרכני מחזורי',
+      'Communication Services': 'שירותי תקשורת',
+      'Industrials': 'תעשייה',
+      'Consumer Defensive': 'צרכני הגנתי',
+      'Energy': 'אנרגיה',
+      'Utilities': 'שירותים',
+      'Real Estate': 'נדלן',
+      'Basic Materials': 'חומרי גלם'
+    };
+    return translations[sector] || sector;
+  };
+
   const analyzeStock = async () => {
     if (!selectedStock.trim()) {
       setError('אנא הכנס סימול מניה');
