@@ -124,7 +124,18 @@ const TradingDashboard = () => {
       case 'MARKET': return 'שוק';
       case 'LIMIT': return 'לימיט';
       case 'STOP_LIMIT': return 'סטופ לימיט';
+      case 'STOP_MARKET': return 'סטופ שוק';
       default: return orderType;
+    }
+  };
+
+  const getOrderTypeExplanation = (orderType) => {
+    switch (orderType) {
+      case 'MARKET': return 'ביצוע מיידי במחיר השוק';
+      case 'LIMIT': return 'ביצוע במחיר מוגדר או טוב יותר';
+      case 'STOP_LIMIT': return 'הפעלה אחרי פריצת רמה + ביצוע בלימיט';
+      case 'STOP_MARKET': return 'הפעלה אחרי פריצת רמה + ביצוע מיידי';
+      default: return 'סוג פקודה מתקדם';
     }
   };
 
