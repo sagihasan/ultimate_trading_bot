@@ -538,7 +538,7 @@ def analyze_financial_metrics(value: float, metric_type: str, sector: str = "") 
                 return {'status': 'שלילי', 'explanation': 'ירידה בהכנסות - אזהרה'}
                 
         return {'status': 'לא ידוע', 'explanation': 'לא ניתן לנתח'}
-    except:
+    except Exception:
         return {'status': 'שגיאה', 'explanation': 'שגיאה בניתוח'}
 
 def get_comprehensive_financial_analysis(symbol: str) -> Dict[str, Any]:
