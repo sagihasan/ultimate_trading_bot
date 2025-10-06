@@ -430,7 +430,10 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
             reward = take_profit - entry_price
             risk_reward = f"1:{reward/risk:.1f}" if risk > 0 else "1:2"
             
-            order_type = "LIMIT" if abs(price - entry_price) / price > 0.005 else "MARKET"
+            # Calculate volatility for order type decision
+            price_change = abs(technical_data.get('price_change_percent', 0))
+            volatility = price_change / 100
+            order_type = determine_order_type("BUY", price, entry_price, volatility)
             
         # Sell conditions  
         elif (rsi and rsi > 65) or (price > resistance * 0.99):
