@@ -985,24 +985,44 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
             signal_type = "BUY"
             confidence = calculate_signal_strength(technical_data, "BUY")
             entry_price = price
-            stop_loss = support * 0.98  # 2% below support
-            take_profit = resistance * 0.98  # Near resistance
-            take_profit_2 = resistance * 1.02  # Above resistance for 1:3
             
-            # Risk management: 2% of portfolio
-            risk_amount = 0.02
-            position_size = risk_amount / ((entry_price - stop_loss) / entry_price)
-            position_size_percent = min(position_size * 100, 2.0)  # Max 2%
+            # Advanced stop loss calculation
+            support_levels = technical_data.get('support_resistance', {}).get('support_levels', [])
+            if support_levels:
+                nearest_support = min([level['level'] for level in support_levels], key=lambda x: abs(x - price))
+                stop_loss = nearest_support * 0.98
+            else:
+                stop_loss = support * 0.98
             
-            # Calculate risk-reward
-            risk = entry_price - stop_loss
-            reward = take_profit - entry_price
-            risk_reward = f"1:{reward/risk:.1f}" if risk > 0 else "1:2"
+            # Get resistance levels for target calculation
+            resistance_levels = technical_data.get('support_resistance', {}).get('resistance_levels', [])
+            resistance_prices = [level['level'] for level in resistance_levels] if resistance_levels else [resistance]
             
-            # Calculate volatility for order type decision
-            price_change = abs(technical_data.get('price_change_percent', 0))
-            volatility = price_change / 100
-            order_type = determine_order_type("BUY", price, entry_price, volatility)
+            # Calculate advanced risk-reward
+            risk_reward_data = calculate_advanced_risk_reward(entry_price, stop_loss, resistance_prices)
+            take_profit = risk_reward_data['target_1']
+            take_profit_2 = risk_reward_data['target_2'] if risk_reward_data['achievable_1_3'] else None
+            
+            # Risk management: 2% of portfolio max
+            position_size_percent = 2.0
+            
+            # Risk-reward ratio
+            if risk_reward_data['achievable_1_3']:
+                risk_reward = f"{risk_reward_data['primary_ratio']} | {risk_reward_data['advanced_ratio']}"
+            else:
+                risk_reward = risk_reward_data['primary_ratio']
+            
+            # Determine order type - NO MARKET ORDERS
+            volatility = abs(technical_data.get('price_change_percent', 0)) / 100
+            if volatility > 0.05:  # High volatility
+                order_type = "STOP_LIMIT"
+                entry_price = price * 1.005  # Slightly above current price
+            elif confidence > 0.8:
+                order_type = "LIMIT"
+                entry_price = price * 0.998  # Slightly below current price for better entry
+            else:
+                order_type = "STOP_LIMIT"
+                entry_price = price * 1.002  # Wait for confirmation
             
         # Sell conditions  
         elif (rsi and rsi > 65) or (price > resistance * 0.99):
