@@ -219,6 +219,61 @@ async def get_ai_analysis(symbol: str, technical_data: Dict, sector_data: Dict, 
         logging.error(f"Error getting AI analysis: {e}")
         return f"שגיאה בניתוח AI: {str(e)}"
 
+def calculate_signal_strength(technical_data: Dict, signal_type: str) -> float:
+    """Calculate signal strength based on multiple technical factors"""
+    try:
+        rsi = technical_data.get('rsi', 50)
+        macd = technical_data.get('macd', 0)
+        macd_signal = technical_data.get('macd_signal', 0)
+        volume_ratio = technical_data.get('volume_vs_avg', 1)
+        price = technical_data.get('price', 0)
+        sma_20 = technical_data.get('sma_20', price)
+        sma_50 = technical_data.get('sma_50', price)
+        
+        strength_score = 0.5  # Base score
+        
+        if signal_type == "BUY":
+            # RSI in buy zone (30-50)
+            if 30 <= rsi <= 50:
+                strength_score += 0.2
+            elif rsi < 30:
+                strength_score += 0.15
+            
+            # MACD above signal
+            if macd > macd_signal:
+                strength_score += 0.15
+            
+            # Price above moving averages
+            if price > sma_20 > sma_50:
+                strength_score += 0.1
+            
+        elif signal_type == "SELL":
+            # RSI in sell zone (70-80)
+            if 70 <= rsi <= 85:
+                strength_score += 0.2
+            elif rsi > 85:
+                strength_score += 0.15
+            
+            # MACD below signal
+            if macd < macd_signal:
+                strength_score += 0.15
+            
+            # Price below key levels
+            if price < sma_20:
+                strength_score += 0.1
+        
+        # Volume confirmation
+        if volume_ratio > 1.2:
+            strength_score += 0.1
+        elif volume_ratio < 0.8:
+            strength_score -= 0.05
+        
+        return min(max(strength_score, 0.1), 0.95)
+        
+    except Exception as e:
+        logging.error(f"Error calculating signal strength: {e}")
+        return 0.5
+
 def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str) -> TradingSignal:
     """Generate trading signal based on technical analysis"""
     try:
