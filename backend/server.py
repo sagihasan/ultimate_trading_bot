@@ -920,6 +920,44 @@ def determine_order_type(signal_type: str, current_price: float, entry_price: fl
         logging.error(f"Error determining order type: {e}")
         return "MARKET"
 
+def calculate_advanced_risk_reward(entry_price: float, stop_loss: float, resistance_levels: List[float]) -> Dict[str, Any]:
+    \"\"\"Calculate advanced risk-reward ratios with multiple targets\"\"\"
+    try:
+        risk = abs(entry_price - stop_loss)
+        if risk <= 0:
+            return {'ratio': '1:1', 'target_1': entry_price * 1.02, 'target_2': entry_price * 1.04}
+        
+        # Primary target (1:2 minimum)
+        target_1 = entry_price + (risk * 2)
+        
+        # Advanced target (1:3 if possible)
+        target_2 = entry_price + (risk * 3)
+        
+        # Check if targets are realistic based on resistance
+        if resistance_levels:
+            nearest_resistance = min(resistance_levels, key=lambda x: abs(x - entry_price))
+            if target_1 > nearest_resistance * 0.98:
+                target_1 = nearest_resistance * 0.98
+            if target_2 > nearest_resistance * 1.02:
+                target_2 = nearest_resistance * 1.02
+        
+        reward_1 = abs(target_1 - entry_price)
+        reward_2 = abs(target_2 - entry_price)
+        
+        ratio_1 = f\"1:{reward_1/risk:.1f}\" if risk > 0 else \"1:2\"
+        ratio_2 = f\"1:{reward_2/risk:.1f}\" if risk > 0 else \"1:3\"
+        
+        return {
+            'primary_ratio': ratio_1,
+            'advanced_ratio': ratio_2,
+            'target_1': target_1,
+            'target_2': target_2,
+            'risk_amount': risk,
+            'achievable_1_3': reward_2/risk >= 3 if risk > 0 else False
+        }
+    except:
+        return {'primary_ratio': '1:2', 'advanced_ratio': '1:3', 'target_1': entry_price * 1.02, 'target_2': entry_price * 1.04}
+
 def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str) -> TradingSignal:
     """Generate trading signal based on technical analysis"""
     try:
