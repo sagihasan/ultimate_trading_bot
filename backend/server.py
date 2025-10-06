@@ -1743,6 +1743,252 @@ def translate_sector_name(sector: str) -> str:
     }
     return translations.get(sector, sector)
 
+# Advanced Sector Analysis Functions
+def detect_price_gaps(data: pd.DataFrame) -> Dict[str, Any]:
+    """Detect price gaps in stock data"""
+    try:
+        if len(data) < 5:
+            return {'has_gap': False, 'gap_type': 'לא זמין', 'gap_strength': 'לא זמין'}
+        
+        gaps = []
+        
+        for i in range(1, min(len(data), 5)):  # Check last 5 days
+            current = data.iloc[-i]
+            previous = data.iloc[-i-1]
+            
+            # Gap up - today's low > yesterday's high
+            if current['Low'] > previous['High']:
+                gap_size = (current['Low'] - previous['High']) / previous['High'] * 100
+                gaps.append({
+                    'type': 'גאפ עליה',
+                    'size_percent': gap_size,
+                    'strength': 'חזק' if gap_size > 3 else 'בינוני' if gap_size > 1 else 'חלש',
+                    'date': i
+                })
+            
+            # Gap down - today's high < yesterday's low  
+            elif current['High'] < previous['Low']:
+                gap_size = (previous['Low'] - current['High']) / previous['Low'] * 100
+                gaps.append({
+                    'type': 'גאפ ירידה',
+                    'size_percent': gap_size,
+                    'strength': 'חזק' if gap_size > 3 else 'בינוני' if gap_size > 1 else 'חלש',
+                    'date': i
+                })
+        
+        if gaps:
+            # Return most recent gap
+            latest_gap = gaps[0]
+            return {
+                'has_gap': True,
+                'gap_type': latest_gap['type'],
+                'gap_strength': latest_gap['strength'],
+                'gap_size': round(latest_gap['size_percent'], 2),
+                'gap_analysis': f"{latest_gap['type']} {latest_gap['strength']} של {latest_gap['size_percent']:.1f}%"
+            }
+        else:
+            return {
+                'has_gap': False,
+                'gap_type': 'אין גאפ',
+                'gap_strength': 'לא רלוונטי',
+                'gap_size': 0,
+                'gap_analysis': 'לא זוהו גאפים משמעותיים'
+            }
+            
+    except Exception as e:
+        logging.error(f"Error detecting gaps: {e}")
+        return {'has_gap': False, 'gap_type': 'שגיאה', 'gap_strength': 'לא זמין'}
+
+def get_detailed_subsectors() -> Dict[str, List[str]]:
+    """Get detailed subsector mapping"""
+    return {
+        'Technology': [
+            'Software', 'Semiconductors', 'Hardware', 'Cloud Computing', 
+            'Artificial Intelligence', 'Cybersecurity', 'Fintech'
+        ],
+        'Healthcare': [
+            'Pharmaceuticals', 'Biotechnology', 'Medical Devices', 
+            'Healthcare Services', 'Digital Health'
+        ],
+        'Financial Services': [
+            'Banks', 'Insurance', 'Investment Services', 'Payment Processing',
+            'Real Estate Finance', 'Cryptocurrency'
+        ],
+        'Consumer Discretionary': [
+            'E-commerce', 'Retail', 'Automotive', 'Entertainment',
+            'Travel & Leisure', 'Luxury Goods'
+        ],
+        'Consumer Staples': [
+            'Food & Beverages', 'Household Products', 'Personal Care',
+            'Tobacco', 'Grocery Retail'
+        ],
+        'Communication Services': [
+            'Social Media', 'Telecommunications', 'Media & Entertainment',
+            'Gaming', 'Streaming Services'
+        ],
+        'Industrials': [
+            'Aerospace & Defense', 'Airlines', 'Logistics', 
+            'Manufacturing', 'Construction'
+        ],
+        'Energy': [
+            'Oil & Gas', 'Renewable Energy', 'Energy Storage',
+            'Oil Services', 'Clean Technology'
+        ],
+        'Materials': [
+            'Chemicals', 'Mining', 'Steel', 'Construction Materials'
+        ],
+        'Utilities': [
+            'Electric Utilities', 'Gas Utilities', 'Water Utilities', 
+            'Renewable Utilities'
+        ],
+        'Real Estate': [
+            'REITs', 'Real Estate Development', 'Property Management'
+        ]
+    }
+
+async def analyze_sector_performance(sector_name: str, stocks: List[Dict]) -> Dict[str, Any]:
+    """Analyze performance of a specific sector"""
+    try:
+        sector_symbols = [stock['symbol'] for stock in stocks[:10]]  # Limit for performance
+        
+        sector_data = {
+            'name': sector_name,
+            'hebrew_name': translate_sector_name(sector_name),
+            'stock_count': len(stocks),
+            'analyzed_stocks': 0,
+            'performance_data': [],
+            'gaps_detected': [],
+            'sector_strength': 'בינוני'
+        }
+        
+        positive_performers = 0
+        total_change = 0
+        gap_count = 0
+        
+        # Analyze sample of stocks from the sector
+        for symbol in sector_symbols[:5]:  # Analyze 5 stocks max per sector
+            try:
+                ticker = yf.Ticker(symbol)
+                hist = ticker.history(period="5d")
+                
+                if not hist.empty and len(hist) >= 2:
+                    current_price = hist['Close'].iloc[-1]
+                    prev_price = hist['Close'].iloc[-2]
+                    change_percent = (current_price - prev_price) / prev_price * 100
+                    
+                    # Detect gaps for this stock
+                    gap_data = detect_price_gaps(hist)
+                    if gap_data['has_gap']:
+                        gap_count += 1
+                        sector_data['gaps_detected'].append({
+                            'symbol': symbol,
+                            'gap_analysis': gap_data['gap_analysis'],
+                            'gap_strength': gap_data['gap_strength']
+                        })
+                    
+                    sector_data['performance_data'].append({
+                        'symbol': symbol,
+                        'change_percent': round(change_percent, 2),
+                        'current_price': round(current_price, 2),
+                        'gap_info': gap_data
+                    })
+                    
+                    total_change += change_percent
+                    if change_percent > 0:
+                        positive_performers += 1
+                    
+                    sector_data['analyzed_stocks'] += 1
+                    
+            except Exception as e:
+                logging.error(f"Error analyzing {symbol}: {e}")
+                continue
+        
+        # Calculate sector strength
+        if sector_data['analyzed_stocks'] > 0:
+            avg_performance = total_change / sector_data['analyzed_stocks']
+            positive_ratio = positive_performers / sector_data['analyzed_stocks']
+            
+            # Determine sector strength
+            if avg_performance > 2 and positive_ratio > 0.6:
+                sector_strength = 'חזק'
+            elif avg_performance < -2 or positive_ratio < 0.3:
+                sector_strength = 'חלש'  
+            else:
+                sector_strength = 'בינוני'
+            
+            sector_data.update({
+                'sector_strength': sector_strength,
+                'average_performance': round(avg_performance, 2),
+                'positive_performers': positive_performers,
+                'positive_ratio': round(positive_ratio * 100, 1),
+                'gap_frequency': round((gap_count / sector_data['analyzed_stocks']) * 100, 1),
+                'performance_summary': f"{sector_strength} - ביצועים ממוצעים {avg_performance:.1f}%"
+            })
+        
+        return sector_data
+        
+    except Exception as e:
+        logging.error(f"Error analyzing sector {sector_name}: {e}")
+        return {
+            'name': sector_name,
+            'hebrew_name': translate_sector_name(sector_name),
+            'sector_strength': 'לא ידוע',
+            'error': str(e)
+        }
+
+async def get_comprehensive_market_analysis():
+    """Get comprehensive analysis of all sectors and market gaps"""
+    try:
+        all_stocks = get_all_available_stocks()
+        
+        # Group stocks by sector
+        sectors = {}
+        for stock in all_stocks:
+            sector = stock.get('sector', 'Unknown')
+            if sector not in sectors:
+                sectors[sector] = []
+            sectors[sector].append(stock)
+        
+        # Analyze each sector
+        sector_analyses = []
+        
+        for sector_name, sector_stocks in sectors.items():
+            if len(sector_stocks) >= 3:  # Only analyze sectors with at least 3 stocks
+                sector_analysis = await analyze_sector_performance(sector_name, sector_stocks)
+                sector_analyses.append(sector_analysis)
+        
+        # Sort sectors by strength
+        sector_analyses.sort(key=lambda x: x.get('average_performance', 0), reverse=True)
+        
+        # Calculate market-wide statistics
+        strong_sectors = [s for s in sector_analyses if s.get('sector_strength') == 'חזק']
+        weak_sectors = [s for s in sector_analyses if s.get('sector_strength') == 'חלש']
+        
+        total_gaps = sum(len(s.get('gaps_detected', [])) for s in sector_analyses)
+        
+        market_sentiment = 'חיובי' if len(strong_sectors) > len(weak_sectors) else 'שלילי' if len(weak_sectors) > len(strong_sectors) else 'מעורב'
+        
+        # Get subsector mapping
+        subsectors = get_detailed_subsectors()
+        
+        return {
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'market_sentiment': market_sentiment,
+            'total_sectors_analyzed': len(sector_analyses),
+            'strong_sectors_count': len(strong_sectors),
+            'weak_sectors_count': len(weak_sectors),
+            'total_gaps_detected': total_gaps,
+            'sector_analyses': sector_analyses,
+            'strong_sectors': strong_sectors,
+            'weak_sectors': weak_sectors,
+            'subsector_mapping': subsectors,
+            'market_summary': f"השוק {market_sentiment} - {len(strong_sectors)} סקטורים חזקים, {len(weak_sectors)} חלשים"
+        }
+        
+    except Exception as e:
+        logging.error(f"Error in comprehensive market analysis: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בניתוח השוק המקיף: {str(e)}")
+
 @api_router.get("/comprehensive-analysis/{symbol}")
 async def get_comprehensive_analysis(symbol: str):
     """Get comprehensive financial analysis for a stock"""
