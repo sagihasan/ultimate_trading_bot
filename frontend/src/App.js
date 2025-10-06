@@ -90,7 +90,7 @@ const TradingDashboard = () => {
     
     try {
       const response = await axios.post(`${API}/market-scan`, {
-        symbols: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA']
+        symbols: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA', 'NFLX']
       });
       setScanResults(response.data);
     } catch (error) {
