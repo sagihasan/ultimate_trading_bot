@@ -420,17 +420,121 @@ const TradingDashboard = () => {
                     )}
                   </div>
 
-                  {/* Fundamental Analysis */}
+                  {/* Comprehensive Financial Analysis */}
                   {stockAnalysis.fundamental_analysis && (
                     <div className="mb-4">
-                      <h4 className="font-semibold text-slate-800 mb-2">ניתוח פונדמנטלי</h4>
-                      <div className="grid grid-cols-2 gap-2 text-sm bg-emerald-50 p-3 rounded">
-                        <div>P/E: <span className="font-semibold">{stockAnalysis.fundamental_analysis.pe_ratio || 'N/A'}</span></div>
-                        <div>צמיחת הכנסות: <span className="font-semibold">{stockAnalysis.fundamental_analysis.revenue_growth_percent ? `${stockAnalysis.fundamental_analysis.revenue_growth_percent}%` : 'N/A'}</span></div>
-                        <div>מרווח רווח: <span className="font-semibold">{stockAnalysis.fundamental_analysis.profit_margins_percent ? `${stockAnalysis.fundamental_analysis.profit_margins_percent}%` : 'N/A'}</span></div>
-                        <div>פוטנציאל צמיחה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.growth_potential || 'N/A'}</span></div>
-                        <div>אנליסטים: <span className="font-semibold">{stockAnalysis.fundamental_analysis.analyst_recommendation || 'N/A'}</span></div>
-                        <div>פוטנציאל עליה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.upside_potential_percent ? `${stockAnalysis.fundamental_analysis.upside_potential_percent}%` : 'N/A'}</span></div>
+                      <h4 className="font-semibold text-slate-800 mb-2">💰 ניתוח פיננסי מקיף</h4>
+                      
+                      {/* Basic Company Info */}
+                      {stockAnalysis.fundamental_analysis.basic_info && (
+                        <div className="mb-3 p-3 bg-blue-50 rounded border">
+                          <h5 className="font-semibold text-blue-800 mb-1">מידע בסיסי</h5>
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>סקטור: <span className="font-semibold">{stockAnalysis.fundamental_analysis.basic_info.sector}</span></div>
+                            <div>תעשייה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.basic_info.industry}</span></div>
+                            <div>שווי שוק: <span className="font-semibold">${stockAnalysis.fundamental_analysis.basic_info.market_cap_billions}B</span></div>
+                            <div>סוג חברה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.basic_info.market_cap_analysis}</span></div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Valuation Metrics */}
+                      {stockAnalysis.fundamental_analysis.valuation_metrics && (
+                        <div className="mb-3 p-3 bg-emerald-50 rounded border">
+                          <h5 className="font-semibold text-emerald-800 mb-1">מדדי הערכת שווי</h5>
+                          <div className="space-y-2 text-sm">
+                            {stockAnalysis.fundamental_analysis.valuation_metrics.pe_ratio && (
+                              <div className={`p-2 rounded border ${
+                                stockAnalysis.fundamental_analysis.valuation_metrics.pe_ratio.status === 'מצוין' ? 'bg-green-100 border-green-300' :
+                                stockAnalysis.fundamental_analysis.valuation_metrics.pe_ratio.status === 'יקר מאוד' ? 'bg-red-100 border-red-300' :
+                                'bg-amber-100 border-amber-300'
+                              }`}>
+                                <div className="font-semibold">P/E: {stockAnalysis.fundamental_analysis.valuation_metrics.pe_ratio.value}</div>
+                                <div className="text-xs">{stockAnalysis.fundamental_analysis.valuation_metrics.pe_ratio.explanation}</div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Financial Health */}
+                      {stockAnalysis.fundamental_analysis.financial_health && (
+                        <div className="mb-3 p-3 bg-purple-50 rounded border">
+                          <h5 className="font-semibold text-purple-800 mb-1">בריאות פיננסית: {stockAnalysis.fundamental_analysis.financial_health.overall_health}</h5>
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>חוב/הון: <span className="font-semibold">{stockAnalysis.fundamental_analysis.financial_health.debt_to_equity?.value || 'N/A'}</span></div>
+                            <div>ROE: <span className="font-semibold">{stockAnalysis.fundamental_analysis.financial_health.roe?.value}%</span></div>
+                            <div>מזומנים: <span className="font-semibold">${stockAnalysis.fundamental_analysis.financial_health.total_cash_billions}B</span></div>
+                            <div>חוב: <span className="font-semibold">${stockAnalysis.fundamental_analysis.financial_health.total_debt_billions}B</span></div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Growth Analysis */}
+                      {stockAnalysis.fundamental_analysis.growth_metrics && (
+                        <div className="mb-3 p-3 bg-orange-50 rounded border">
+                          <h5 className="font-semibold text-orange-800 mb-1">ניתוח צמיחה: {stockAnalysis.fundamental_analysis.growth_metrics.growth_potential}</h5>
+                          <div className="space-y-1 text-sm">
+                            {stockAnalysis.fundamental_analysis.growth_metrics.revenue_growth && (
+                              <div>צמיחת הכנסות: <span className="font-semibold">{stockAnalysis.fundamental_analysis.growth_metrics.revenue_growth.value}%</span> - {stockAnalysis.fundamental_analysis.growth_metrics.revenue_growth.explanation}</div>
+                            )}
+                            {stockAnalysis.fundamental_analysis.growth_metrics.growth_factors?.length > 0 && (
+                              <div className="text-xs">
+                                <span className="font-semibold">גורמי חוזק:</span> {stockAnalysis.fundamental_analysis.growth_metrics.growth_factors.join(', ')}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Analyst Recommendations */}
+                      {stockAnalysis.fundamental_analysis.analyst_data && (
+                        <div className="mb-3 p-3 bg-indigo-50 rounded border">
+                          <h5 className="font-semibold text-indigo-800 mb-1">המלצות אנליסטים</h5>
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>המלצה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.analyst_data.recommendation}</span></div>
+                            <div>מחיר יעד: <span className="font-semibold">${stockAnalysis.fundamental_analysis.analyst_data.target_price}</span></div>
+                            <div>פוטנציאל: <span className="font-semibold">{stockAnalysis.fundamental_analysis.analyst_data.upside_potential}%</span></div>
+                            <div>ניתוח יעד: <span className="font-semibold">{stockAnalysis.fundamental_analysis.analyst_data.price_target_analysis}</span></div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Next Quarter Outlook */}
+                      {stockAnalysis.fundamental_analysis.outlook && (
+                        <div className="p-3 bg-gradient-to-r from-slate-100 to-blue-100 rounded border border-slate-300">
+                          <h5 className="font-semibold text-slate-800 mb-1">תחזית לרבעון הבא: {stockAnalysis.fundamental_analysis.outlook.next_quarter}</h5>
+                          <div className="text-sm italic">{stockAnalysis.fundamental_analysis.outlook.investment_thesis}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Company News */}
+                  {stockAnalysis.company_news && stockAnalysis.company_news.length > 0 && (
+                    <div className="mb-4">
+                      <h4 className="font-semibold text-slate-800 mb-2">📰 חדשות החברה</h4>
+                      <div className="space-y-2 max-h-64 overflow-y-auto">
+                        {stockAnalysis.company_news.slice(0, 3).map((news, index) => (
+                          <div key={index} className={`p-3 rounded border ${
+                            news.sentiment === 'חיובי' ? 'bg-green-50 border-green-200' :
+                            news.sentiment === 'שלילי' ? 'bg-red-50 border-red-200' :
+                            'bg-gray-50 border-gray-200'
+                          }`}>
+                            <h6 className="font-semibold text-sm mb-1">{news.title}</h6>
+                            <p className="text-xs text-slate-600 mb-1">{news.summary}</p>
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="text-slate-500">{news.publisher} - {news.published_date}</span>
+                              <span className={`px-2 py-1 rounded ${
+                                news.sentiment === 'חיובי' ? 'bg-green-200 text-green-800' :
+                                news.sentiment === 'שלילי' ? 'bg-red-200 text-red-800' :
+                                'bg-gray-200 text-gray-800'
+                              }`}>
+                                {news.sentiment}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
