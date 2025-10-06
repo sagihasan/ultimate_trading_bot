@@ -324,13 +324,100 @@ const TradingDashboard = () => {
 
                   {/* Technical Indicators */}
                   <div className="mb-4">
-                    <h4 className="font-semibold text-slate-800 mb-2">נתונים טכניים</h4>
-                    <div className="grid grid-cols-2 gap-2 text-sm bg-blue-50 p-3 rounded">
-                      <div>RSI: <span className="font-semibold">{stockAnalysis.technical_indicators?.rsi?.toFixed(1) || 'N/A'}</span></div>
-                      <div>MACD: <span className="font-semibold">{stockAnalysis.technical_indicators?.macd?.toFixed(3) || 'N/A'}</span></div>
-                      <div>תמיכה: <span className="font-semibold">${stockAnalysis.technical_indicators?.support_level?.toFixed(2) || 'N/A'}</span></div>
-                      <div>התנגדות: <span className="font-semibold">${stockAnalysis.technical_indicators?.resistance_level?.toFixed(2) || 'N/A'}</span></div>
+                    <h4 className="font-semibold text-slate-800 mb-2">📊 ניתוח טכני מתקדם</h4>
+                    
+                    {/* Overall Trend */}
+                    {stockAnalysis.technical_indicators?.overall_trend && (
+                      <div className="mb-3 p-2 bg-gradient-to-r from-blue-100 to-green-100 rounded border-l-4 border-blue-500">
+                        <span className="font-semibold text-blue-800">מגמה כללית: </span>
+                        <span className={`font-bold ${
+                          stockAnalysis.technical_indicators.overall_trend === 'עולה חזק' ? 'text-green-600' :
+                          stockAnalysis.technical_indicators.overall_trend === 'יורד חזק' ? 'text-red-600' : 'text-amber-600'
+                        }`}>
+                          {stockAnalysis.technical_indicators.overall_trend}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* EMA Analysis */}
+                    {stockAnalysis.technical_indicators?.ema_analysis && (
+                      <div className="mb-3">
+                        <h5 className="font-semibold text-slate-700 mb-2">ממוצעים נעים (EMA)</h5>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          {Object.entries(stockAnalysis.technical_indicators.ema_analysis).map(([key, data]) => (
+                            <div key={key} className={`p-2 rounded border ${data.status === 'חיובי' ? 'bg-green-50 border-green-200' : data.status === 'שלילי' ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
+                              <div className="font-semibold">{key.toUpperCase()}: ${data.value?.toFixed(2) || 'N/A'}</div>
+                              <div className={`text-xs ${data.status === 'חיובי' ? 'text-green-700' : data.status === 'שלילי' ? 'text-red-700' : 'text-gray-600'}`}>
+                                {data.signal}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* RSI & MACD */}
+                    <div className="grid grid-cols-2 gap-3 mb-3">
+                      {stockAnalysis.technical_indicators?.rsi_analysis && (
+                        <div className={`p-3 rounded border ${stockAnalysis.technical_indicators.rsi_analysis.status === 'חיובי' ? 'bg-green-50 border-green-200' : stockAnalysis.technical_indicators.rsi_analysis.status === 'שלילי' ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
+                          <div className="font-semibold text-sm">RSI: {stockAnalysis.technical_indicators.rsi_analysis.value?.toFixed(1) || 'N/A'}</div>
+                          <div className="text-xs text-slate-600">{stockAnalysis.technical_indicators.rsi_analysis.signal}</div>
+                        </div>
+                      )}
+                      
+                      {stockAnalysis.technical_indicators?.macd_analysis && (
+                        <div className={`p-3 rounded border ${stockAnalysis.technical_indicators.macd_analysis.status === 'חיובי' ? 'bg-green-50 border-green-200' : stockAnalysis.technical_indicators.macd_analysis.status === 'שלילי' ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
+                          <div className="font-semibold text-sm">MACD: {stockAnalysis.technical_indicators.macd_analysis.macd?.toFixed(3) || 'N/A'}</div>
+                          <div className="text-xs text-slate-600">{stockAnalysis.technical_indicators.macd_analysis.crossover}</div>
+                        </div>
+                      )}
                     </div>
+
+                    {/* Support & Resistance */}
+                    {stockAnalysis.technical_indicators?.support_resistance && (
+                      <div className="mb-3">
+                        <h5 className="font-semibold text-slate-700 mb-2">תמיכה והתנגדות</h5>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          {stockAnalysis.technical_indicators.support_resistance.support_levels?.map((level, index) => (
+                            <div key={index} className="p-2 bg-green-50 rounded border border-green-200">
+                              <span className="font-semibold">תמיכה: ${level.level?.toFixed(2)}</span>
+                              <div className="text-green-700">{level.strength}</div>
+                            </div>
+                          ))}
+                          {stockAnalysis.technical_indicators.support_resistance.resistance_levels?.map((level, index) => (
+                            <div key={index} className="p-2 bg-red-50 rounded border border-red-200">
+                              <span className="font-semibold">התנגדות: ${level.level?.toFixed(2)}</span>
+                              <div className="text-red-700">{level.strength}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Candlestick Patterns */}
+                    {stockAnalysis.technical_indicators?.candlestick_patterns && Object.keys(stockAnalysis.technical_indicators.candlestick_patterns).length > 0 && (
+                      <div className="mb-3 p-3 bg-purple-50 rounded border border-purple-200">
+                        <h5 className="font-semibold text-purple-800 mb-2">🕯️ נרות היפוך</h5>
+                        {Object.entries(stockAnalysis.technical_indicators.candlestick_patterns).map(([pattern, data]) => (
+                          <div key={pattern} className="text-sm">
+                            <span className="font-semibold text-purple-700">{data.type}:</span> {data.meaning}
+                            <div className="text-xs text-purple-600">{data.action}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Trend Lines */}
+                    {stockAnalysis.technical_indicators?.trend_lines && (
+                      <div className="mb-3 p-3 bg-blue-50 rounded border border-blue-200">
+                        <h5 className="font-semibold text-blue-800 mb-2">📈 קווי מגמה</h5>
+                        <div className="text-sm">
+                          <div>כיוון: <span className="font-semibold">{stockAnalysis.technical_indicators.trend_lines.trend_direction}</span></div>
+                          <div>עוצמה: <span className="font-semibold">{stockAnalysis.technical_indicators.trend_lines.trend_strength}</span></div>
+                          <div>מיקום בערוץ: <span className="font-semibold">{stockAnalysis.technical_indicators.trend_lines.trend_channel_position}</span></div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Fundamental Analysis */}
