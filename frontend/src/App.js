@@ -23,6 +23,14 @@ const TradingDashboard = () => {
   const [scanResults, setScanResults] = useState([]);
   const [error, setError] = useState('');
   const [recommendationsSummary, setRecommendationsSummary] = useState(null);
+  const [allStocks, setAllStocks] = useState([]);
+  const [filteredStocks, setFilteredStocks] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSector, setSelectedSector] = useState('');
+  const [marketSectors, setMarketSectors] = useState([]);
+  const [showStockPicker, setShowStockPicker] = useState(false);
+  const [bulkScanResults, setBulkScanResults] = useState(null);
+  const [bulkScanLoading, setBulkScanLoading] = useState(false);
 
   // Load initial data
   useEffect(() => {
