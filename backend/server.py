@@ -16,6 +16,11 @@ import talib as ta
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from newsapi import NewsApiClient
 import requests
+import pandas_datareader.data as web
+from bs4 import BeautifulSoup
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import time
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
