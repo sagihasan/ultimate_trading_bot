@@ -371,7 +371,7 @@ async def market_scan(request: MarketRequest):
     try:
         results = []
         
-        for symbol in request.symbols[:5]:  # Limit to 5 stocks to avoid timeouts
+        for symbol in request.symbols[:8]:  # Limit to 8 stocks for better coverage
             try:
                 stock_request = StockRequest(symbol=symbol)
                 analysis = await analyze_stock(stock_request)
