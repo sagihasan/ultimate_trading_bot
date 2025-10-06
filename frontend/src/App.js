@@ -144,6 +144,35 @@ const TradingDashboard = () => {
     }
   };
 
+  const loadMarketAnalysis = async () => {
+    setSectorAnalysisLoading(true);
+    try {
+      const response = await axios.get(`${API}/market-analysis/comprehensive`);
+      setMarketAnalysis(response.data);
+    } catch (error) {
+      console.error('שגיאה בטעינת ניתוח שוק:', error);
+    } finally {
+      setSectorAnalysisLoading(false);
+    }
+  };
+
+  const getSectorStrengthColor = (strength) => {
+    switch (strength) {
+      case 'חזק': return 'bg-green-100 border-green-300 text-green-800';
+      case 'חלש': return 'bg-red-100 border-red-300 text-red-800';
+      default: return 'bg-yellow-100 border-yellow-300 text-yellow-800';
+    }
+  };
+
+  const getGapStrengthColor = (strength) => {
+    switch (strength) {
+      case 'חזק': return 'text-red-600 font-bold';
+      case 'בינוני': return 'text-orange-600 font-semibold';
+      case 'חלש': return 'text-blue-600';
+      default: return 'text-gray-600';
+    }
+  };
+
   const analyzeStock = async () => {
     if (!selectedStock.trim()) {
       setError('אנא הכנס סימול מניה');
