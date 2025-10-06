@@ -148,27 +148,82 @@ def get_market_indices() -> Dict[str, Any]:
         logging.error(f"Error getting market indices: {e}")
         return {}
 
-def get_sector_info(symbol: str) -> Dict[str, Any]:
-    """Get sector information for a stock"""
+def get_fundamental_analysis(symbol: str) -> Dict[str, Any]:
+    """Get comprehensive fundamental analysis for a stock"""
     try:
         ticker = yf.Ticker(symbol)
         info = ticker.info
         
+        # Basic company info
         sector = info.get('sector', 'לא ידוע')
         industry = info.get('industry', 'לא ידוע')
+        market_cap = info.get('marketCap', 0)
         
-        # Simplified sector performance (in real app would use sector ETFs)
-        sector_performance = {
+        # Financial metrics
+        pe_ratio = info.get('trailingPE', 0)
+        forward_pe = info.get('forwardPE', 0)
+        price_to_book = info.get('priceToBook', 0)
+        debt_to_equity = info.get('debtToEquity', 0)
+        roe = info.get('returnOnEquity', 0)
+        
+        # Growth metrics
+        revenue_growth = info.get('revenueGrowth', 0)
+        earnings_growth = info.get('earningsGrowth', 0)
+        profit_margins = info.get('profitMargins', 0)
+        
+        # Analyst recommendations
+        recommendation = info.get('recommendationMean', 3)  # 1=Strong Buy, 5=Strong Sell
+        target_price = info.get('targetMeanPrice', 0)
+        current_price = info.get('currentPrice', info.get('regularMarketPrice', 0))
+        
+        # Calculate potential
+        upside_potential = ((target_price - current_price) / current_price * 100) if target_price and current_price else 0
+        
+        # Risk assessment
+        beta = info.get('beta', 1)
+        risk_level = 'נמוך' if beta < 0.8 else 'בינוני' if beta < 1.2 else 'גבוה'
+        
+        # Growth potential assessment
+        growth_score = 0
+        if revenue_growth and revenue_growth > 0.1: growth_score += 1  # 10%+ revenue growth
+        if earnings_growth and earnings_growth > 0.15: growth_score += 1  # 15%+ earnings growth
+        if pe_ratio and 10 < pe_ratio < 25: growth_score += 1  # Reasonable PE
+        if profit_margins and profit_margins > 0.15: growth_score += 1  # 15%+ profit margin
+        
+        growth_potential = 'גבוה' if growth_score >= 3 else 'בינוני' if growth_score >= 2 else 'נמוך'
+        
+        # Recommendation interpretation
+        rec_text = 'קניה חזקה' if recommendation <= 1.5 else 'קניה' if recommendation <= 2.5 else 'החזקה' if recommendation <= 3.5 else 'מכירה' if recommendation <= 4.5 else 'מכירה חזקה'
+        
+        return {
             'sector': sector,
             'industry': industry,
-            'sector_trend': 'בדיקה נדרשת',  # Would calculate from sector ETF
-            'relative_strength': 'ממוצע'  # Would calculate vs sector
+            'market_cap_billions': round(market_cap / 1e9, 2) if market_cap else 0,
+            'pe_ratio': round(pe_ratio, 2) if pe_ratio else None,
+            'forward_pe': round(forward_pe, 2) if forward_pe else None,
+            'price_to_book': round(price_to_book, 2) if price_to_book else None,
+            'debt_to_equity': round(debt_to_equity, 2) if debt_to_equity else None,
+            'roe_percent': round(roe * 100, 2) if roe else None,
+            'revenue_growth_percent': round(revenue_growth * 100, 2) if revenue_growth else None,
+            'earnings_growth_percent': round(earnings_growth * 100, 2) if earnings_growth else None,
+            'profit_margins_percent': round(profit_margins * 100, 2) if profit_margins else None,
+            'analyst_recommendation': rec_text,
+            'target_price': round(target_price, 2) if target_price else None,
+            'upside_potential_percent': round(upside_potential, 2) if upside_potential else 0,
+            'beta': round(beta, 2) if beta else None,
+            'risk_level': risk_level,
+            'growth_potential': growth_potential,
+            'financial_health': 'טוב' if debt_to_equity and debt_to_equity < 0.5 else 'בינוני' if debt_to_equity and debt_to_equity < 1.0 else 'חלש'
         }
         
-        return sector_performance
     except Exception as e:
-        logging.error(f"Error getting sector info for {symbol}: {e}")
-        return {'sector': 'לא ידוע', 'industry': 'לא ידוע'}
+        logging.error(f"Error getting fundamental analysis for {symbol}: {e}")
+        return {
+            'sector': 'לא ידוע',
+            'industry': 'לא ידוע',
+            'growth_potential': 'לא ידוע',
+            'risk_level': 'בינוני'
+        }
 
 async def get_ai_analysis(symbol: str, technical_data: Dict, sector_data: Dict, market_data: Dict) -> str:
     """Get AI analysis of the stock"""
