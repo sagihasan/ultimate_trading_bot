@@ -152,23 +152,93 @@ const TradingDashboard = () => {
                     <div className="flex justify-between items-center">
                       <div>
                         <h3 className="font-semibold text-slate-800">{data.name}</h3>
-                        <p className="text-2xl font-bold text-slate-900">${data.price?.toFixed(2)}</p>
+                        <p className="text-2xl font-bold text-slate-900">
+                          {symbol === '^VIX' ? data.price?.toFixed(1) : `$${data.price?.toFixed(2)}`}
+                        </p>
                       </div>
                       <div className={`px-3 py-1 rounded-full text-white text-sm font-medium ${
-                        data.change_percent > 0 ? 'bg-emerald-500' : data.change_percent < 0 ? 'bg-red-500' : 'bg-slate-400'
+                        symbol === '^VIX' 
+                          ? (data.price > 30 ? 'bg-red-500' : data.price > 20 ? 'bg-amber-500' : 'bg-emerald-500')
+                          : (data.change_percent > 0 ? 'bg-emerald-500' : data.change_percent < 0 ? 'bg-red-500' : 'bg-slate-400')
                       }`}>
-                        {data.change_percent > 0 ? '+' : ''}{data.change_percent?.toFixed(2)}%
+                        {symbol === '^VIX' 
+                          ? (data.price > 30 ? 'פחד גבוה' : data.price > 20 ? 'פחד בינוני' : 'פחד נמוך')
+                          : `${data.change_percent > 0 ? '+' : ''}${data.change_percent?.toFixed(2)}%`
+                        }
                       </div>
                     </div>
                     <p className="text-sm text-slate-600 mt-1">{data.trend}</p>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 p-4 bg-blue-50 rounded-lg border">
-                <p className="text-center text-slate-700">
-                  <span className="font-semibold">מצב השוק:</span> {marketData.market_sentiment}
-                </p>
+              <div className="mt-4 grid grid-cols-2 gap-4">
+                <div className="p-4 bg-blue-50 rounded-lg border">
+                  <p className="text-center text-slate-700">
+                    <span className="font-semibold">מצב השוק:</span> {marketData.market_sentiment}
+                  </p>
+                </div>
+                <div className="p-4 bg-purple-50 rounded-lg border">
+                  <p className="text-center text-slate-700">
+                    <span className="font-semibold">רמת פחד:</span> {marketData.fear_greed_level}
+                  </p>
+                </div>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Daily Recommendations Summary */}
+        {recommendationsSummary && (
+          <Card className="shadow-lg border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-xl text-slate-800">סיכום המלצות יומי</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <div className="text-2xl font-bold text-emerald-600">{recommendationsSummary.buy_opportunities?.length || 0}</div>
+                  <div className="text-sm text-slate-600">הזדמנויות קניה</div>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <div className="text-2xl font-bold text-red-600">{recommendationsSummary.sell_opportunities?.length || 0}</div>
+                  <div className="text-sm text-slate-600">הזדמנויות מכירה</div>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <div className="text-2xl font-bold text-amber-600">{recommendationsSummary.hold_positions?.length || 0}</div>
+                  <div className="text-sm text-slate-600">החזקות מומלצות</div>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <div className={`text-2xl font-bold ${
+                    recommendationsSummary.market_strength === 'חזק' ? 'text-emerald-600' : 
+                    recommendationsSummary.market_strength === 'חלש' ? 'text-red-600' : 'text-slate-600'
+                  }`}>
+                    {recommendationsSummary.market_strength}
+                  </div>
+                  <div className="text-sm text-slate-600">חוזק השוק</div>
+                </div>
+              </div>
+
+              {/* Top Buy Opportunities */}
+              {recommendationsSummary.buy_opportunities?.length > 0 && (
+                <div className="mb-4">
+                  <h4 className="font-semibold text-slate-800 mb-2">🔥 הזדמנויות קניה חמות</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    {recommendationsSummary.buy_opportunities.slice(0, 3).map((signal, index) => (
+                      <div key={signal.id} className="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                        <div className="flex justify-between items-center">
+                          <span className="font-semibold text-emerald-800">{signal.symbol}</span>
+                          <Badge className="bg-emerald-500 text-white text-xs">
+                            {(signal.confidence_score * 100).toFixed(0)}%
+                          </Badge>
+                        </div>
+                        <div className="text-xs text-emerald-700 mt-1">
+                          כניסה: ${signal.entry_price?.toFixed(2)} | יעד: ${signal.take_profit?.toFixed(2)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
