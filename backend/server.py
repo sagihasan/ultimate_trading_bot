@@ -265,7 +265,7 @@ def get_fundamental_analysis(symbol: str) -> Dict[str, Any]:
             'risk_level': 'בינוני'
         }
 
-async def get_ai_analysis(symbol: str, technical_data: Dict, sector_data: Dict, market_data: Dict) -> str:
+async def get_ai_analysis(symbol: str, technical_data: Dict, fundamental_data: Dict, market_data: Dict) -> str:
     """Get AI analysis of the stock"""
     try:
         chat = LlmChat(
