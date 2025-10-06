@@ -61,7 +61,7 @@ class StockAnalysis(BaseModel):
     trading_recommendation: TradingSignal
 
 class MarketRequest(BaseModel):
-    symbols: List[str] = ["SPY", "QQQ", "AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "META"]
+    symbols: List[str] = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "META", "NVDA", "NFLX", "AMD", "CRM", "UBER", "SNAP"]
     
 class StockRequest(BaseModel):
     symbol: str
