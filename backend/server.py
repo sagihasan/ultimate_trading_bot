@@ -39,6 +39,284 @@ api_router = APIRouter(prefix="/api")
 # Initialize LLM Chat
 llm_api_key = os.environ.get('EMERGENT_LLM_KEY')
 
+# Stock Universe Management
+def get_sp500_stocks() -> List[Dict[str, str]]:
+    """Get all S&P 500 stocks"""
+    try:
+        # Using a reliable source for S&P 500 list
+        url = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+        response = requests.get(url)
+        soup = BeautifulSoup(response.content, 'html.parser')
+        
+        table = soup.find('table', {'class': 'wikitable sortable'})
+        stocks = []
+        
+        if table:
+            rows = table.find_all('tr')[1:]  # Skip header
+            for row in rows[:100]:  # Limit to first 100 for performance
+                cells = row.find_all('td')
+                if len(cells) >= 2:
+                    symbol = cells[0].text.strip()
+                    name = cells[1].text.strip()
+                    sector = cells[3].text.strip() if len(cells) > 3 else "Unknown"
+                    stocks.append({
+                        'symbol': symbol,
+                        'name': name,
+                        'sector': sector,
+                        'exchange': 'NYSE/NASDAQ'
+                    })
+        
+        return stocks
+    except Exception as e:
+        logging.error(f"Error getting S&P 500 stocks: {e}")
+        return []
+
+def get_nasdaq_100_stocks() -> List[Dict[str, str]]:
+    """Get NASDAQ 100 stocks"""
+    try:
+        # Common NASDAQ 100 stocks
+        nasdaq_stocks = [
+            {'symbol': 'AAPL', 'name': 'Apple Inc.', 'sector': 'Technology'},
+            {'symbol': 'MSFT', 'name': 'Microsoft Corporation', 'sector': 'Technology'},
+            {'symbol': 'AMZN', 'name': 'Amazon.com Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'NVDA', 'name': 'NVIDIA Corporation', 'sector': 'Technology'},
+            {'symbol': 'GOOGL', 'name': 'Alphabet Inc.', 'sector': 'Technology'},
+            {'symbol': 'META', 'name': 'Meta Platforms Inc.', 'sector': 'Technology'},
+            {'symbol': 'TSLA', 'name': 'Tesla Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'AVGO', 'name': 'Broadcom Inc.', 'sector': 'Technology'},
+            {'symbol': 'COST', 'name': 'Costco Wholesale Corporation', 'sector': 'Consumer Staples'},
+            {'symbol': 'NFLX', 'name': 'Netflix Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'ADBE', 'name': 'Adobe Inc.', 'sector': 'Technology'},
+            {'symbol': 'PEP', 'name': 'PepsiCo Inc.', 'sector': 'Consumer Staples'},
+            {'symbol': 'TMUS', 'name': 'T-Mobile US Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'CSCO', 'name': 'Cisco Systems Inc.', 'sector': 'Technology'},
+            {'symbol': 'AMD', 'name': 'Advanced Micro Devices Inc.', 'sector': 'Technology'},
+            {'symbol': 'INTC', 'name': 'Intel Corporation', 'sector': 'Technology'},
+            {'symbol': 'CMCSA', 'name': 'Comcast Corporation', 'sector': 'Communication Services'},
+            {'symbol': 'TXN', 'name': 'Texas Instruments Incorporated', 'sector': 'Technology'},
+            {'symbol': 'QCOM', 'name': 'QUALCOMM Incorporated', 'sector': 'Technology'},
+            {'symbol': 'AMGN', 'name': 'Amgen Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'HON', 'name': 'Honeywell International Inc.', 'sector': 'Industrials'},
+            {'symbol': 'AMAT', 'name': 'Applied Materials Inc.', 'sector': 'Technology'},
+            {'symbol': 'PANW', 'name': 'Palo Alto Networks Inc.', 'sector': 'Technology'},
+            {'symbol': 'VRTX', 'name': 'Vertex Pharmaceuticals Incorporated', 'sector': 'Healthcare'},
+            {'symbol': 'ADP', 'name': 'Automatic Data Processing Inc.', 'sector': 'Technology'},
+            {'symbol': 'GILD', 'name': 'Gilead Sciences Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'MU', 'name': 'Micron Technology Inc.', 'sector': 'Technology'},
+            {'symbol': 'ADI', 'name': 'Analog Devices Inc.', 'sector': 'Technology'},
+            {'symbol': 'LRCX', 'name': 'Lam Research Corporation', 'sector': 'Technology'},
+            {'symbol': 'MDLZ', 'name': 'Mondelez International Inc.', 'sector': 'Consumer Staples'},
+            {'symbol': 'ISRG', 'name': 'Intuitive Surgical Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'KLAC', 'name': 'KLA Corporation', 'sector': 'Technology'},
+            {'symbol': 'REGN', 'name': 'Regeneron Pharmaceuticals Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'MRVL', 'name': 'Marvell Technology Inc.', 'sector': 'Technology'},
+            {'symbol': 'ORLY', 'name': "O'Reilly Automotive Inc.", 'sector': 'Consumer Discretionary'},
+            {'symbol': 'CEG', 'name': 'Constellation Energy Corporation', 'sector': 'Utilities'},
+            {'symbol': 'CSX', 'name': 'CSX Corporation', 'sector': 'Industrials'},
+            {'symbol': 'FTNT', 'name': 'Fortinet Inc.', 'sector': 'Technology'},
+            {'symbol': 'ADSK', 'name': 'Autodesk Inc.', 'sector': 'Technology'},
+            {'symbol': 'NXPI', 'name': 'NXP Semiconductors N.V.', 'sector': 'Technology'},
+            {'symbol': 'ROP', 'name': 'Roper Technologies Inc.', 'sector': 'Technology'},
+            {'symbol': 'ROST', 'name': 'Ross Stores Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'MCHP', 'name': 'Microchip Technology Incorporated', 'sector': 'Technology'},
+            {'symbol': 'CPRT', 'name': 'Copart Inc.', 'sector': 'Industrials'},
+            {'symbol': 'PAYX', 'name': 'Paychex Inc.', 'sector': 'Technology'},
+            {'symbol': 'FAST', 'name': 'Fastenal Company', 'sector': 'Industrials'},
+            {'symbol': 'ODFL', 'name': 'Old Dominion Freight Line Inc.', 'sector': 'Industrials'},
+            {'symbol': 'DDOG', 'name': 'Datadog Inc.', 'sector': 'Technology'},
+            {'symbol': 'BKR', 'name': 'Baker Hughes Company', 'sector': 'Energy'},
+            {'symbol': 'EXC', 'name': 'Exelon Corporation', 'sector': 'Utilities'},
+            {'symbol': 'TEAM', 'name': 'Atlassian Corporation', 'sector': 'Technology'},
+            {'symbol': 'GEHC', 'name': 'GE HealthCare Technologies Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'KDP', 'name': 'Keurig Dr Pepper Inc.', 'sector': 'Consumer Staples'},
+            {'symbol': 'IDXX', 'name': 'IDEXX Laboratories Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'CCEP', 'name': 'Coca-Cola Europacific Partners PLC', 'sector': 'Consumer Staples'},
+            {'symbol': 'DXCM', 'name': 'DexCom Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'ON', 'name': 'ON Semiconductor Corporation', 'sector': 'Technology'},
+            {'symbol': 'CDW', 'name': 'CDW Corporation', 'sector': 'Technology'},
+            {'symbol': 'BIIB', 'name': 'Biogen Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'GFS', 'name': 'GlobalFoundries Inc.', 'sector': 'Technology'},
+            {'symbol': 'WBD', 'name': 'Warner Bros. Discovery Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'MRNA', 'name': 'Moderna Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'ARM', 'name': 'Arm Holdings plc', 'sector': 'Technology'},
+            {'symbol': 'ABNB', 'name': 'Airbnb Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'SMCI', 'name': 'Super Micro Computer Inc.', 'sector': 'Technology'},
+            {'symbol': 'FANG', 'name': 'Diamondback Energy Inc.', 'sector': 'Energy'},
+            {'symbol': 'TTWO', 'name': 'Take-Two Interactive Software Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'ZS', 'name': 'Zscaler Inc.', 'sector': 'Technology'},
+            {'symbol': 'CHTR', 'name': 'Charter Communications Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'PDD', 'name': 'PDD Holdings Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'MDB', 'name': 'MongoDB Inc.', 'sector': 'Technology'},
+            {'symbol': 'WDAY', 'name': 'Workday Inc.', 'sector': 'Technology'},
+            {'symbol': 'CRWD', 'name': 'CrowdStrike Holdings Inc.', 'sector': 'Technology'},
+            {'symbol': 'EA', 'name': 'Electronic Arts Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'LIN', 'name': 'Linde plc', 'sector': 'Materials'},
+            {'symbol': 'PCAR', 'name': 'PACCAR Inc.', 'sector': 'Industrials'},
+            {'symbol': 'MAR', 'name': 'Marriott International Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'BKNG', 'name': 'Booking Holdings Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'SBUX', 'name': 'Starbucks Corporation', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'AEP', 'name': 'American Electric Power Company Inc.', 'sector': 'Utilities'},
+            {'symbol': 'VRSK', 'name': 'Verisk Analytics Inc.', 'sector': 'Industrials'},
+            {'symbol': 'LULU', 'name': 'Lululemon Athletica Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'CTAS', 'name': 'Cintas Corporation', 'sector': 'Industrials'},
+            {'symbol': 'DLTR', 'name': 'Dollar Tree Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'MNST', 'name': 'Monster Beverage Corporation', 'sector': 'Consumer Staples'},
+            {'symbol': 'XEL', 'name': 'Xcel Energy Inc.', 'sector': 'Utilities'},
+            {'symbol': 'WBA', 'name': 'Walgreens Boots Alliance Inc.', 'sector': 'Consumer Staples'},
+            {'symbol': 'SIRI', 'name': 'Sirius XM Holdings Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'JD', 'name': 'JD.com Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'EBAY', 'name': 'eBay Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'WMG', 'name': 'Warner Music Group Corp.', 'sector': 'Communication Services'},
+            {'symbol': 'ALGN', 'name': 'Align Technology Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'SGEN', 'name': 'Seagen Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'LCID', 'name': 'Lucid Group Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'ENPH', 'name': 'Enphase Energy Inc.', 'sector': 'Technology'},
+            {'symbol': 'CTSH', 'name': 'Cognizant Technology Solutions Corporation', 'sector': 'Technology'},
+            {'symbol': 'ILMN', 'name': 'Illumina Inc.', 'sector': 'Healthcare'},
+            {'symbol': 'TCOM', 'name': 'Trip.com Group Limited', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'RIVN', 'name': 'Rivian Automotive Inc.', 'sector': 'Consumer Discretionary'},
+            {'symbol': 'BIDU', 'name': 'Baidu Inc.', 'sector': 'Communication Services'},
+            {'symbol': 'WDC', 'name': 'Western Digital Corporation', 'sector': 'Technology'},
+            {'symbol': 'ZM', 'name': 'Zoom Video Communications Inc.', 'sector': 'Technology'},
+            {'symbol': 'NTES', 'name': 'NetEase Inc.', 'sector': 'Communication Services'}
+        ]
+        
+        # Add exchange info
+        for stock in nasdaq_stocks:
+            stock['exchange'] = 'NASDAQ'
+            
+        return nasdaq_stocks
+    except Exception as e:
+        logging.error(f"Error getting NASDAQ stocks: {e}")
+        return []
+
+def get_popular_stocks() -> List[Dict[str, str]]:
+    """Get additional popular stocks from various exchanges"""
+    popular_stocks = [
+        # NYSE Popular Stocks
+        {'symbol': 'JPM', 'name': 'JPMorgan Chase & Co.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'JNJ', 'name': 'Johnson & Johnson', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'V', 'name': 'Visa Inc.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'PG', 'name': 'Procter & Gamble Co.', 'sector': 'Consumer Staples', 'exchange': 'NYSE'},
+        {'symbol': 'UNH', 'name': 'UnitedHealth Group Inc.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'HD', 'name': 'Home Depot Inc.', 'sector': 'Consumer Discretionary', 'exchange': 'NYSE'},
+        {'symbol': 'MA', 'name': 'Mastercard Inc.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'BAC', 'name': 'Bank of America Corp.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'XOM', 'name': 'Exxon Mobil Corporation', 'sector': 'Energy', 'exchange': 'NYSE'},
+        {'symbol': 'DIS', 'name': 'Walt Disney Co.', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        {'symbol': 'WMT', 'name': 'Walmart Inc.', 'sector': 'Consumer Staples', 'exchange': 'NYSE'},
+        {'symbol': 'CVX', 'name': 'Chevron Corporation', 'sector': 'Energy', 'exchange': 'NYSE'},
+        {'symbol': 'KO', 'name': 'Coca-Cola Co.', 'sector': 'Consumer Staples', 'exchange': 'NYSE'},
+        {'symbol': 'MRK', 'name': 'Merck & Co. Inc.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'LLY', 'name': 'Eli Lilly and Co.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'ABBV', 'name': 'AbbVie Inc.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'PFE', 'name': 'Pfizer Inc.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'TMO', 'name': 'Thermo Fisher Scientific Inc.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'ACN', 'name': 'Accenture plc', 'sector': 'Technology', 'exchange': 'NYSE'},
+        {'symbol': 'ORCL', 'name': 'Oracle Corporation', 'sector': 'Technology', 'exchange': 'NYSE'},
+        
+        # Crypto-related stocks
+        {'symbol': 'COIN', 'name': 'Coinbase Global Inc.', 'sector': 'Financial Services', 'exchange': 'NASDAQ'},
+        {'symbol': 'RIOT', 'name': 'Riot Platforms Inc.', 'sector': 'Financial Services', 'exchange': 'NASDAQ'},
+        {'symbol': 'MARA', 'name': 'Marathon Digital Holdings Inc.', 'sector': 'Financial Services', 'exchange': 'NASDAQ'},
+        
+        # Clean Energy
+        {'symbol': 'PLUG', 'name': 'Plug Power Inc.', 'sector': 'Energy', 'exchange': 'NASDAQ'},
+        {'symbol': 'FSLR', 'name': 'First Solar Inc.', 'sector': 'Energy', 'exchange': 'NASDAQ'},
+        
+        # Biotech
+        {'symbol': 'BMRN', 'name': 'BioMarin Pharmaceutical Inc.', 'sector': 'Healthcare', 'exchange': 'NASDAQ'},
+        {'symbol': 'SRPT', 'name': 'Sarepta Therapeutics Inc.', 'sector': 'Healthcare', 'exchange': 'NASDAQ'},
+        
+        # Gaming & Entertainment  
+        {'symbol': 'RBLX', 'name': 'Roblox Corporation', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        {'symbol': 'U', 'name': 'Unity Software Inc.', 'sector': 'Technology', 'exchange': 'NYSE'},
+        
+        # Social Media & Communication
+        {'symbol': 'SNAP', 'name': 'Snap Inc.', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        {'symbol': 'PINS', 'name': 'Pinterest Inc.', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        {'symbol': 'TWTR', 'name': 'Twitter Inc.', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        
+        # E-commerce & Retail
+        {'symbol': 'SHOP', 'name': 'Shopify Inc.', 'sector': 'Technology', 'exchange': 'NYSE'},
+        {'symbol': 'SE', 'name': 'Sea Limited', 'sector': 'Consumer Discretionary', 'exchange': 'NYSE'},
+        
+        # Fintech
+        {'symbol': 'SQ', 'name': 'Block Inc.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'PYPL', 'name': 'PayPal Holdings Inc.', 'sector': 'Financial Services', 'exchange': 'NASDAQ'},
+        {'symbol': 'AFRM', 'name': 'Affirm Holdings Inc.', 'sector': 'Financial Services', 'exchange': 'NASDAQ'},
+        
+        # Cloud & Software
+        {'symbol': 'CRM', 'name': 'Salesforce Inc.', 'sector': 'Technology', 'exchange': 'NYSE'},
+        {'symbol': 'SNOW', 'name': 'Snowflake Inc.', 'sector': 'Technology', 'exchange': 'NYSE'},
+        {'symbol': 'PLTR', 'name': 'Palantir Technologies Inc.', 'sector': 'Technology', 'exchange': 'NYSE'},
+        {'symbol': 'DBX', 'name': 'Dropbox Inc.', 'sector': 'Technology', 'exchange': 'NASDAQ'},
+        
+        # Electric Vehicles
+        {'symbol': 'NIO', 'name': 'NIO Inc.', 'sector': 'Consumer Discretionary', 'exchange': 'NYSE'},
+        {'symbol': 'XPEV', 'name': 'XPeng Inc.', 'sector': 'Consumer Discretionary', 'exchange': 'NYSE'},
+        {'symbol': 'LI', 'name': 'Li Auto Inc.', 'sector': 'Consumer Discretionary', 'exchange': 'NASDAQ'},
+        
+        # REITs
+        {'symbol': 'AMT', 'name': 'American Tower Corporation', 'sector': 'Real Estate', 'exchange': 'NYSE'},
+        {'symbol': 'PLD', 'name': 'Prologis Inc.', 'sector': 'Real Estate', 'exchange': 'NYSE'},
+        
+        # Airlines
+        {'symbol': 'AAL', 'name': 'American Airlines Group Inc.', 'sector': 'Industrials', 'exchange': 'NASDAQ'},
+        {'symbol': 'UAL', 'name': 'United Airlines Holdings Inc.', 'sector': 'Industrials', 'exchange': 'NASDAQ'},
+        {'symbol': 'DAL', 'name': 'Delta Air Lines Inc.', 'sector': 'Industrials', 'exchange': 'NYSE'},
+        
+        # Banks
+        {'symbol': 'WFC', 'name': 'Wells Fargo & Co.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'C', 'name': 'Citigroup Inc.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        {'symbol': 'GS', 'name': 'Goldman Sachs Group Inc.', 'sector': 'Financial Services', 'exchange': 'NYSE'},
+        
+        # Media
+        {'symbol': 'NFLX', 'name': 'Netflix Inc.', 'sector': 'Communication Services', 'exchange': 'NASDAQ'},
+        {'symbol': 'DIS', 'name': 'Walt Disney Co.', 'sector': 'Communication Services', 'exchange': 'NYSE'},
+        
+        # Pharmaceuticals
+        {'symbol': 'BMY', 'name': 'Bristol-Myers Squibb Co.', 'sector': 'Healthcare', 'exchange': 'NYSE'},
+        {'symbol': 'GILD', 'name': 'Gilead Sciences Inc.', 'sector': 'Healthcare', 'exchange': 'NASDAQ'},
+    ]
+    
+    return popular_stocks
+
+def get_all_available_stocks() -> List[Dict[str, str]]:
+    """Get comprehensive list of all available stocks"""
+    try:
+        all_stocks = []
+        
+        # Get S&P 500 stocks
+        sp500_stocks = get_sp500_stocks()
+        all_stocks.extend(sp500_stocks)
+        
+        # Get NASDAQ 100 stocks  
+        nasdaq_stocks = get_nasdaq_100_stocks()
+        all_stocks.extend(nasdaq_stocks)
+        
+        # Get popular stocks
+        popular_stocks = get_popular_stocks()
+        all_stocks.extend(popular_stocks)
+        
+        # Remove duplicates based on symbol
+        seen_symbols = set()
+        unique_stocks = []
+        for stock in all_stocks:
+            if stock['symbol'] not in seen_symbols:
+                seen_symbols.add(stock['symbol'])
+                unique_stocks.append(stock)
+        
+        # Sort by symbol
+        unique_stocks.sort(key=lambda x: x['symbol'])
+        
+        logging.info(f"Total available stocks: {len(unique_stocks)}")
+        return unique_stocks
+        
+    except Exception as e:
+        logging.error(f"Error getting all stocks: {e}")
+        return []
+
 # News API (using free service for demo - in production use paid service)
 def get_company_news(symbol: str, company_name: str = "") -> List[Dict[str, Any]]:
     """Get recent news about the company"""
