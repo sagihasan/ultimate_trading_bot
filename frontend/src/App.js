@@ -548,16 +548,49 @@ const TradingDashboard = () => {
                       </Badge>
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-                      <div>מחיר כניסה: <span className="font-semibold">${stockAnalysis.trading_recommendation.entry_price?.toFixed(2)}</span></div>
-                      <div>סטופ לוס: <span className="font-semibold">${stockAnalysis.trading_recommendation.stop_loss?.toFixed(2)}</span></div>
-                      <div>טייק רווח 1: <span className="font-semibold">${stockAnalysis.trading_recommendation.take_profit?.toFixed(2)}</span></div>
-                      <div>טייק רווח 2: <span className="font-semibold">${stockAnalysis.trading_recommendation.take_profit_2?.toFixed(2) || 'N/A'}</span></div>
-                      <div>יחס סיכון-רווח: <span className="font-semibold">{stockAnalysis.trading_recommendation.risk_reward_ratio}</span></div>
-                      <div className="col-span-2">
-                        <span>סוג פקודה: </span>
-                        <span className="font-semibold">{getOrderTypeText(stockAnalysis.trading_recommendation.order_type)}</span>
-                        <div className="text-xs text-slate-500 mt-1">{getOrderTypeExplanation(stockAnalysis.trading_recommendation.order_type)}</div>
+                    <div className="space-y-3 mb-3">
+                      {/* Entry and Risk Management */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-2 bg-blue-50 rounded border">
+                          <div className="text-xs text-blue-600">מחיר כניסה</div>
+                          <div className="font-bold text-blue-800">${stockAnalysis.trading_recommendation.entry_price?.toFixed(2)}</div>
+                        </div>
+                        <div className="p-2 bg-red-50 rounded border">
+                          <div className="text-xs text-red-600">סטופ לוס</div>
+                          <div className="font-bold text-red-800">${stockAnalysis.trading_recommendation.stop_loss?.toFixed(2)}</div>
+                        </div>
+                      </div>
+                      
+                      {/* Profit Targets */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-2 bg-green-50 rounded border">
+                          <div className="text-xs text-green-600">יעד רווח 1 (1:2)</div>
+                          <div className="font-bold text-green-800">${stockAnalysis.trading_recommendation.take_profit?.toFixed(2)}</div>
+                        </div>
+                        {stockAnalysis.trading_recommendation.take_profit_2 && (
+                          <div className="p-2 bg-emerald-50 rounded border">
+                            <div className="text-xs text-emerald-600">יעד רווח 2 (1:3)</div>
+                            <div className="font-bold text-emerald-800">${stockAnalysis.trading_recommendation.take_profit_2?.toFixed(2)}</div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Risk Reward and Order Type */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-2 bg-purple-50 rounded border">
+                          <div className="text-xs text-purple-600">יחס סיכון-רווח</div>
+                          <div className="font-bold text-purple-800">{stockAnalysis.trading_recommendation.risk_reward_ratio}</div>
+                        </div>
+                        <div className="p-2 bg-orange-50 rounded border">
+                          <div className="text-xs text-orange-600">סוג פקודה</div>
+                          <div className="font-bold text-orange-800">{getOrderTypeText(stockAnalysis.trading_recommendation.order_type)}</div>
+                        </div>
+                      </div>
+                      
+                      {/* Order Explanation */}
+                      <div className="p-2 bg-slate-50 rounded border">
+                        <div className="text-xs text-slate-600">הסבר פקודה:</div>
+                        <div className="text-sm font-medium text-slate-700">{getOrderTypeExplanation(stockAnalysis.trading_recommendation.order_type)}</div>
                       </div>
                     </div>
                     
