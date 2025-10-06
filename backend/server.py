@@ -74,7 +74,7 @@ def analyze_news_sentiment(text: str) -> str:
             return 'שלילי'
         else:
             return 'נייטרלי'
-    except:
+    except Exception:
         return 'לא ידוע'
 
 # Models
