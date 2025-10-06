@@ -520,8 +520,8 @@ async def analyze_stock(request: StockRequest):
         # Get market indices
         market_data = get_market_indices()
         
-        # Get AI analysis
-        ai_analysis = await get_ai_analysis(symbol, technical_data, sector_data, market_data)
+        # Get AI analysis with fundamental data
+        ai_analysis = await get_ai_analysis(symbol, technical_data, fundamental_data, market_data)
         
         # Generate trading signal
         trading_signal = generate_trading_signal(symbol, technical_data, ai_analysis)
