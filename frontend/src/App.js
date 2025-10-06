@@ -42,6 +42,7 @@ const TradingDashboard = () => {
     loadRecommendationsSummary();
     loadAllStocks();
     loadMarketSectors();
+    loadMarketAnalysis();
   }, []);
 
   // Filter stocks when search query or sector changes
