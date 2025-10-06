@@ -1497,6 +1497,121 @@ async def get_trading_signals():
         logging.error(f"Error getting trading signals: {e}")
         raise HTTPException(status_code=500, detail=f"שגיאה בקבלת אותות מסחר: {str(e)}")
 
+@api_router.get("/all-stocks")
+async def get_all_stocks():
+    """Get list of all available stocks"""
+    try:
+        stocks = get_all_available_stocks()
+        return {
+            "total_count": len(stocks),
+            "stocks": stocks,
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logging.error(f"Error getting all stocks: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת רשימת המניות: {str(e)}")
+
+@api_router.get("/stocks/search/{query}")
+async def search_stocks(query: str):
+    """Search stocks by symbol or name"""
+    try:
+        all_stocks = get_all_available_stocks()
+        query_lower = query.lower()
+        
+        # Search in symbol and name
+        matching_stocks = [
+            stock for stock in all_stocks
+            if query_lower in stock['symbol'].lower() 
+            or query_lower in stock['name'].lower()
+            or query_lower in stock.get('sector', '').lower()
+        ]
+        
+        return {
+            "query": query,
+            "matches": len(matching_stocks),
+            "stocks": matching_stocks[:50]  # Limit to 50 results
+        }
+    except Exception as e:
+        logging.error(f"Error searching stocks: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בחיפוש מניות: {str(e)}")
+
+@api_router.get("/stocks/by-sector/{sector}")  
+async def get_stocks_by_sector(sector: str):
+    """Get stocks by sector"""
+    try:
+        all_stocks = get_all_available_stocks()
+        sector_stocks = [
+            stock for stock in all_stocks
+            if sector.lower() in stock.get('sector', '').lower()
+        ]
+        
+        return {
+            "sector": sector,
+            "count": len(sector_stocks),
+            "stocks": sector_stocks
+        }
+    except Exception as e:
+        logging.error(f"Error getting stocks by sector: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת מניות לפי סקטור: {str(e)}")
+
+class BulkAnalysisRequest(BaseModel):
+    symbols: List[str] = []
+    max_stocks: int = 20  # Limit for performance
+    filters: Dict[str, Any] = {}
+
+@api_router.post("/bulk-market-scan")
+async def bulk_market_scan(request: BulkAnalysisRequest):
+    """Perform bulk analysis on multiple stocks with parallel processing"""
+    try:
+        if not request.symbols:
+            # If no symbols provided, get top stocks from different sectors
+            all_stocks = get_all_available_stocks()
+            request.symbols = [stock['symbol'] for stock in all_stocks[:request.max_stocks]]
+        
+        # Limit the number of stocks for performance
+        symbols_to_analyze = request.symbols[:request.max_stocks]
+        
+        results = []
+        failed_symbols = []
+        
+        # Process in batches to avoid overwhelming the system
+        batch_size = 5
+        for i in range(0, len(symbols_to_analyze), batch_size):
+            batch = symbols_to_analyze[i:i+batch_size]
+            
+            for symbol in batch:
+                try:
+                    # Create stock request
+                    stock_request = StockRequest(symbol=symbol)
+                    analysis = await analyze_stock(stock_request)
+                    results.append({
+                        'symbol': symbol,
+                        'analysis': analysis,
+                        'success': True
+                    })
+                except Exception as e:
+                    logging.error(f"Error analyzing {symbol}: {e}")
+                    failed_symbols.append({'symbol': symbol, 'error': str(e)})
+                    continue
+            
+            # Small delay between batches to prevent rate limiting
+            await asyncio.sleep(1)
+        
+        # Sort results by confidence score
+        results.sort(key=lambda x: x['analysis'].trading_recommendation.confidence_score, reverse=True)
+        
+        return {
+            "analyzed_count": len(results),
+            "failed_count": len(failed_symbols),
+            "analysis_results": results,
+            "failed_symbols": failed_symbols,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        
+    except Exception as e:
+        logging.error(f"Error in bulk market scan: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בסריקת שוק מורחבת: {str(e)}")
+
 @api_router.get("/market-overview")
 async def market_overview():
     """Get market overview with indices"""
