@@ -1024,18 +1024,52 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
                 order_type = "STOP_LIMIT"
                 entry_price = price * 1.002  # Wait for confirmation
             
-        # Sell conditions  
-        elif (rsi and rsi > 65) or (price > resistance * 0.99):
+        # Enhanced sell conditions
+        sell_signals = 0
+        if rsi and rsi > 65: sell_signals += 1
+        if price > resistance * 0.99: sell_signals += 1
+        if technical_data.get('overall_trend') == 'יורד חזק': sell_signals += 2
+        if technical_data.get('rsi_analysis', {}).get('signal') == 'קניות יתר': sell_signals += 1
+        if technical_data.get('bollinger_analysis', {}).get('status') == 'קניות יתר': sell_signals += 1
+        
+        if sell_signals >= 3:
             signal_type = "SELL"
             confidence = calculate_signal_strength(technical_data, "SELL")
             entry_price = price
-            stop_loss = resistance * 1.02
-            take_profit = support * 1.02
-            take_profit_2 = support * 0.98
+            
+            # Advanced stop loss for short positions
+            resistance_levels = technical_data.get('support_resistance', {}).get('resistance_levels', [])
+            if resistance_levels:
+                nearest_resistance = min([level['level'] for level in resistance_levels], key=lambda x: abs(x - price))
+                stop_loss = nearest_resistance * 1.02
+            else:
+                stop_loss = resistance * 1.02
+            
+            # Target calculation for short
+            support_levels = technical_data.get('support_resistance', {}).get('support_levels', [])
+            support_prices = [level['level'] for level in support_levels] if support_levels else [support]
+            
+            # Short position targets (reverse of long)
+            risk = abs(stop_loss - entry_price)
+            target_1 = entry_price - (risk * 2)  # 1:2 ratio
+            target_2 = entry_price - (risk * 3)  # 1:3 ratio if achievable
+            
+            take_profit = max(target_1, min(support_prices) * 1.02) if support_prices else target_1
+            take_profit_2 = max(target_2, min(support_prices) * 0.98) if support_prices else target_2
+            
             position_size_percent = 2.0
-            risk_reward = "1:2"
+            
+            # Risk-reward for short
+            actual_reward = abs(entry_price - take_profit)
+            risk_ratio = actual_reward / risk if risk > 0 else 2
+            risk_reward = f"1:{risk_ratio:.1f}"
+            
+            # Order type for sell
             volatility = abs(technical_data.get('price_change_percent', 0)) / 100
-            order_type = determine_order_type("SELL", price, entry_price, volatility)
+            if volatility > 0.05:
+                order_type = "STOP_MARKET"  # Fast exit in high volatility
+            else:
+                order_type = "LIMIT"
         
         else:
             # Hold conditions
