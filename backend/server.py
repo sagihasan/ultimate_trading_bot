@@ -1064,6 +1064,7 @@ async def analyze_stock(request: StockRequest):
             technical_indicators=technical_data,
             fundamental_analysis=fundamental_data,
             market_indices=market_data,
+            company_news=company_news,
             ai_analysis=ai_analysis,
             trading_recommendation=trading_signal
         )
