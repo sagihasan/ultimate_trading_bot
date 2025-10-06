@@ -115,7 +115,7 @@ def calculate_technical_indicators(data: pd.DataFrame) -> Dict[str, Any]:
         return {}
 
 def get_market_indices() -> Dict[str, Any]:
-    """Get major market indices performance"""
+    """Get major market indices performance with advanced metrics"""
     try:
         indices = {
             'SPY': 'S&P 500',
@@ -124,29 +124,69 @@ def get_market_indices() -> Dict[str, Any]:
         }
         
         results = {}
+        spy_pe_ratio = None
+        
         for symbol, name in indices.items():
             try:
                 ticker = yf.Ticker(symbol)
                 hist = ticker.history(period="5d")
+                info = ticker.info
+                
                 if not hist.empty:
                     current_price = hist['Close'].iloc[-1]
                     prev_price = hist['Close'].iloc[-2] if len(hist) > 1 else current_price
                     change_percent = (current_price - prev_price) / prev_price * 100
                     
-                    results[symbol] = {
+                    result_item = {
                         'name': name,
                         'price': float(current_price),
                         'change_percent': float(change_percent),
                         'trend': 'עליה' if change_percent > 0 else 'ירידה' if change_percent < 0 else 'יציב'
                     }
+                    
+                    # Add PE ratio for SPY (S&P 500)
+                    if symbol == 'SPY' and info.get('trailingPE'):
+                        spy_pe_ratio = round(info.get('trailingPE', 0), 2)
+                        result_item['pe_ratio'] = spy_pe_ratio
+                        # Historical average PE for S&P 500 is around 15-16
+                        result_item['pe_assessment'] = 'יקר' if spy_pe_ratio > 20 else 'זול' if spy_pe_ratio < 15 else 'הוגן'
+                    
+                    results[symbol] = result_item
+                    
             except Exception as e:
                 logging.error(f"Error getting {symbol}: {e}")
                 continue
+        
+        # Add market breadth analysis
+        results['market_analysis'] = {
+            'sp500_pe': spy_pe_ratio,
+            'market_phase': get_market_phase(results),
+            'volatility_regime': 'נמוכה' if results.get('^VIX', {}).get('price', 20) < 20 else 'גבוהה'
+        }
         
         return results
     except Exception as e:
         logging.error(f"Error getting market indices: {e}")
         return {}
+
+def get_market_phase(market_data: Dict) -> str:
+    """Determine current market phase"""
+    try:
+        spy_change = market_data.get('SPY', {}).get('change_percent', 0)
+        vix_level = market_data.get('^VIX', {}).get('price', 20)
+        
+        if spy_change > 1 and vix_level < 15:
+            return 'שוק שוורים חזק'
+        elif spy_change > 0 and vix_level < 20:
+            return 'מגמה חיובית'
+        elif spy_change < -1 and vix_level > 25:
+            return 'שוק דובים'
+        elif vix_level > 30:
+            return 'פאניקה'
+        else:
+            return 'שוק נייטרלי'
+    except:
+        return 'לא ידוע'
 
 def get_fundamental_analysis(symbol: str) -> Dict[str, Any]:
     """Get comprehensive fundamental analysis for a stock"""
