@@ -479,72 +479,292 @@ def get_market_phase(market_data: Dict) -> str:
     except:
         return 'לא ידוע'
 
-def get_fundamental_analysis(symbol: str) -> Dict[str, Any]:
-    """Get comprehensive fundamental analysis for a stock"""
+def analyze_financial_metrics(value: float, metric_type: str, sector: str = "") -> Dict[str, str]:
+    """Analyze financial metrics and provide Hebrew explanations"""
+    try:
+        if not value:
+            return {'status': 'לא זמין', 'explanation': 'נתון לא זמין'}
+        
+        if metric_type == 'pe_ratio':
+            if value < 15:
+                return {'status': 'מצוין', 'explanation': 'מכפיל נמוך - המניה זולה יחסית'}
+            elif value < 25:
+                return {'status': 'טוב', 'explanation': 'מכפיל סביר - הערכת שווי נורמלית'}
+            elif value < 35:
+                return {'status': 'גבוה', 'explanation': 'מכפיל גבוה - המניה יקרה יחסית'}
+            else:
+                return {'status': 'יקר מאוד', 'explanation': 'מכפיל גבוה מאוד - סיכון גבוה'}
+        
+        elif metric_type == 'debt_to_equity':
+            if value < 0.3:
+                return {'status': 'מצוין', 'explanation': 'חוב נמוך - יציבות פיננסית גבוהה'}
+            elif value < 0.6:
+                return {'status': 'טוב', 'explanation': 'רמת חוב בריאה'}
+            elif value < 1.0:
+                return {'status': 'בינוני', 'explanation': 'רמת חוב מתונה - דורש מעקב'}
+            else:
+                return {'status': 'מדאיג', 'explanation': 'חוב גבוה - סיכון פיננסי'}
+        
+        elif metric_type == 'roe':
+            if value > 20:
+                return {'status': 'מצוין', 'explanation': 'תשואה גבוהה על ההון - ביצועים מעולים'}
+            elif value > 15:
+                return {'status': 'טוב', 'explanation': 'תשואה טובה על ההון'}
+            elif value > 10:
+                return {'status': 'בינוני', 'explanation': 'תשואה ממוצעת על ההון'}
+            else:
+                return {'status': 'חלש', 'explanation': 'תשואה נמוכה על ההון'}
+        
+        elif metric_type == 'profit_margin':
+            if value > 20:
+                return {'status': 'מצוין', 'explanation': 'מרווח רווח גבוה - יעילות מעולה'}
+            elif value > 15:
+                return {'status': 'טוב', 'explanation': 'מרווח רווח טוב'}
+            elif value > 10:
+                return {'status': 'בינוני', 'explanation': 'מרווח רווח ממוצע'}
+            else:
+                return {'status': 'חלש', 'explanation': 'מרווח רווח נמוך'}
+        
+        elif metric_type == 'revenue_growth':
+            if value > 20:
+                return {'status': 'מצוין', 'explanation': 'צמיחת הכנסות מהירה - חברה בצמיחה'}
+            elif value > 10:
+                return {'status': 'טוב', 'explanation': 'צמיחת הכנסות טובה'}
+            elif value > 5:
+                return {'status': 'בינוני', 'explanation': 'צמיחת הכנסות מתונה'}
+            elif value > 0:
+                return {'status': 'חלש', 'explanation': 'צמיחת הכנסות איטית'}
+            else:
+                return {'status': 'שלילי', 'explanation': 'ירידה בהכנסות - אזהרה'}
+                
+        return {'status': 'לא ידוע', 'explanation': 'לא ניתן לנתח'}
+    except:
+        return {'status': 'שגיאה', 'explanation': 'שגיאה בניתוח'}
+
+def get_comprehensive_financial_analysis(symbol: str) -> Dict[str, Any]:
+    """Get comprehensive financial analysis with detailed explanations"""
     try:
         ticker = yf.Ticker(symbol)
         info = ticker.info
+        
+        # Get financial statements
+        try:
+            financials = ticker.financials
+            balance_sheet = ticker.balance_sheet
+            cashflow = ticker.cashflow
+        except:
+            financials = None
+            balance_sheet = None
+            cashflow = None
         
         # Basic company info
         sector = info.get('sector', 'לא ידוע')
         industry = info.get('industry', 'לא ידוע')
         market_cap = info.get('marketCap', 0)
         
-        # Financial metrics
+        # Key financial metrics with analysis
         pe_ratio = info.get('trailingPE', 0)
+        pe_analysis = analyze_financial_metrics(pe_ratio, 'pe_ratio', sector)
+        
         forward_pe = info.get('forwardPE', 0)
         price_to_book = info.get('priceToBook', 0)
+        
         debt_to_equity = info.get('debtToEquity', 0)
+        debt_analysis = analyze_financial_metrics(debt_to_equity, 'debt_to_equity')
+        
         roe = info.get('returnOnEquity', 0)
+        roe_analysis = analyze_financial_metrics(roe * 100 if roe else 0, 'roe')
         
         # Growth metrics
         revenue_growth = info.get('revenueGrowth', 0)
+        revenue_analysis = analyze_financial_metrics(revenue_growth * 100 if revenue_growth else 0, 'revenue_growth')
+        
         earnings_growth = info.get('earningsGrowth', 0)
         profit_margins = info.get('profitMargins', 0)
+        margin_analysis = analyze_financial_metrics(profit_margins * 100 if profit_margins else 0, 'profit_margin')
+        
+        # Quarterly earnings trend
+        quarterly_earnings = info.get('quarterlyEarningsGrowth', 0)
+        quarterly_revenue = info.get('quarterlyRevenueGrowth', 0)
+        
+        # Cash and debt analysis
+        total_cash = info.get('totalCash', 0)
+        total_debt = info.get('totalDebt', 0)
+        free_cashflow = info.get('freeCashflow', 0)
         
         # Analyst recommendations
-        recommendation = info.get('recommendationMean', 3)  # 1=Strong Buy, 5=Strong Sell
+        recommendation = info.get('recommendationMean', 3)
         target_price = info.get('targetMeanPrice', 0)
         current_price = info.get('currentPrice', info.get('regularMarketPrice', 0))
-        
-        # Calculate potential
         upside_potential = ((target_price - current_price) / current_price * 100) if target_price and current_price else 0
         
-        # Risk assessment
+        # Risk metrics
         beta = info.get('beta', 1)
         risk_level = 'נמוך' if beta < 0.8 else 'בינוני' if beta < 1.2 else 'גבוה'
         
-        # Growth potential assessment
-        growth_score = 0
-        if revenue_growth and revenue_growth > 0.1: growth_score += 1  # 10%+ revenue growth
-        if earnings_growth and earnings_growth > 0.15: growth_score += 1  # 15%+ earnings growth
-        if pe_ratio and 10 < pe_ratio < 25: growth_score += 1  # Reasonable PE
-        if profit_margins and profit_margins > 0.15: growth_score += 1  # 15%+ profit margin
+        # Dividend information
+        dividend_yield = info.get('dividendYield', 0)
+        dividend_rate = info.get('dividendRate', 0)
         
-        growth_potential = 'גבוה' if growth_score >= 3 else 'בינוני' if growth_score >= 2 else 'נמוך'
+        # Financial health score
+        health_score = 0
+        if debt_to_equity < 0.5: health_score += 2
+        elif debt_to_equity < 1.0: health_score += 1
+        
+        if roe and roe > 0.15: health_score += 2
+        elif roe and roe > 0.1: health_score += 1
+        
+        if profit_margins and profit_margins > 0.15: health_score += 2
+        elif profit_margins and profit_margins > 0.1: health_score += 1
+        
+        if revenue_growth and revenue_growth > 0.1: health_score += 2
+        elif revenue_growth and revenue_growth > 0.05: health_score += 1
+        
+        financial_health = 'מצוין' if health_score >= 6 else 'טוב' if health_score >= 4 else 'בינוני' if health_score >= 2 else 'חלש'
+        
+        # Growth potential assessment
+        growth_factors = []
+        if revenue_growth and revenue_growth > 0.15:
+            growth_factors.append('צמיחת הכנסות גבוהה')
+        if earnings_growth and earnings_growth > 0.15:
+            growth_factors.append('צמיחת רווחים גבוהה')
+        if pe_ratio and pe_ratio < 25:
+            growth_factors.append('הערכת שווי סבירה')
+        if profit_margins and profit_margins > 0.15:
+            growth_factors.append('רווחיות גבוהה')
+        
+        growth_potential = 'גבוה' if len(growth_factors) >= 3 else 'בינוני' if len(growth_factors) >= 2 else 'נמוך'
         
         # Recommendation interpretation
         rec_text = 'קניה חזקה' if recommendation <= 1.5 else 'קניה' if recommendation <= 2.5 else 'החזקה' if recommendation <= 3.5 else 'מכירה' if recommendation <= 4.5 else 'מכירה חזקה'
         
+        # Next quarter outlook
+        next_quarter_outlook = 'חיובי' if len(growth_factors) >= 2 and health_score >= 4 else 'זהיר' if health_score >= 3 else 'שלילי'
+        
         return {
-            'sector': sector,
-            'industry': industry,
-            'market_cap_billions': round(market_cap / 1e9, 2) if market_cap else 0,
-            'pe_ratio': round(pe_ratio, 2) if pe_ratio else None,
-            'forward_pe': round(forward_pe, 2) if forward_pe else None,
-            'price_to_book': round(price_to_book, 2) if price_to_book else None,
-            'debt_to_equity': round(debt_to_equity, 2) if debt_to_equity else None,
-            'roe_percent': round(roe * 100, 2) if roe else None,
-            'revenue_growth_percent': round(revenue_growth * 100, 2) if revenue_growth else None,
-            'earnings_growth_percent': round(earnings_growth * 100, 2) if earnings_growth else None,
-            'profit_margins_percent': round(profit_margins * 100, 2) if profit_margins else None,
-            'analyst_recommendation': rec_text,
-            'target_price': round(target_price, 2) if target_price else None,
-            'upside_potential_percent': round(upside_potential, 2) if upside_potential else 0,
-            'beta': round(beta, 2) if beta else None,
-            'risk_level': risk_level,
-            'growth_potential': growth_potential,
-            'financial_health': 'טוב' if debt_to_equity and debt_to_equity < 0.5 else 'בינוני' if debt_to_equity and debt_to_equity < 1.0 else 'חלש'
+            'basic_info': {
+                'sector': sector,
+                'industry': industry,
+                'market_cap_billions': round(market_cap / 1e9, 2) if market_cap else 0,
+                'market_cap_analysis': 'חברה גדולה' if market_cap > 50e9 else 'חברה בינונית' if market_cap > 10e9 else 'חברה קטנה'
+            },
+            'valuation_metrics': {
+                'pe_ratio': {
+                    'value': round(pe_ratio, 2) if pe_ratio else None,
+                    'status': pe_analysis['status'],
+                    'explanation': pe_analysis['explanation']
+                },
+                'forward_pe': {
+                    'value': round(forward_pe, 2) if forward_pe else None,
+                    'explanation': 'מכפיל צופה פני עתיד - חזוי לשנה הבאה'
+                },
+                'price_to_book': {
+                    'value': round(price_to_book, 2) if price_to_book else None,
+                    'explanation': 'יחס מחיר לערך בספרים'
+                }
+            },
+            'financial_health': {
+                'debt_to_equity': {
+                    'value': round(debt_to_equity, 2) if debt_to_equity else None,
+                    'status': debt_analysis['status'],
+                    'explanation': debt_analysis['explanation']
+                },
+                'roe': {
+                    'value': round(roe * 100, 2) if roe else None,
+                    'status': roe_analysis['status'],
+                    'explanation': roe_analysis['explanation']
+                },
+                'total_cash_billions': round(total_cash / 1e9, 2) if total_cash else 0,
+                'total_debt_billions': round(total_debt / 1e9, 2) if total_debt else 0,
+                'free_cashflow_billions': round(free_cashflow / 1e9, 2) if free_cashflow else 0,
+                'overall_health': financial_health
+            },
+            'growth_metrics': {
+                'revenue_growth': {
+                    'value': round(revenue_growth * 100, 2) if revenue_growth else None,
+                    'status': revenue_analysis['status'],
+                    'explanation': revenue_analysis['explanation']
+                },
+                'earnings_growth': {
+                    'value': round(earnings_growth * 100, 2) if earnings_growth else None,
+                    'explanation': 'צמיחת רווחים שנתית'
+                },
+                'profit_margins': {
+                    'value': round(profit_margins * 100, 2) if profit_margins else None,
+                    'status': margin_analysis['status'],
+                    'explanation': margin_analysis['explanation']
+                },
+                'quarterly_earnings_growth': round(quarterly_earnings * 100, 2) if quarterly_earnings else None,
+                'quarterly_revenue_growth': round(quarterly_revenue * 100, 2) if quarterly_revenue else None,
+                'growth_potential': growth_potential,
+                'growth_factors': growth_factors
+            },
+            'analyst_data': {
+                'recommendation': rec_text,
+                'target_price': round(target_price, 2) if target_price else None,
+                'upside_potential': round(upside_potential, 2) if upside_potential else 0,
+                'price_target_analysis': 'יעד גבוה' if upside_potential > 20 else 'יעד בינוני' if upside_potential > 5 else 'יעד נמוך' if upside_potential > -5 else 'יעד שלילי'
+            },
+            'risk_assessment': {
+                'beta': round(beta, 2) if beta else None,
+                'risk_level': risk_level,
+                'beta_explanation': 'תנודתיות גבוהה' if beta > 1.5 else 'תנודתיות בינונית' if beta > 0.8 else 'תנודתיות נמוכה'
+            },
+            'dividend_info': {
+                'yield_percent': round(dividend_yield * 100, 2) if dividend_yield else 0,
+                'rate': dividend_rate if dividend_rate else 0,
+                'dividend_status': 'דיבידנד גבוה' if dividend_yield and dividend_yield > 0.04 else 'דיבידנד בינוני' if dividend_yield and dividend_yield > 0.02 else 'דיבידנד נמוך'
+            },
+            'outlook': {
+                'next_quarter': next_quarter_outlook,
+                'investment_thesis': f'חברה ב{sector} עם פוטנציאל צמיחה {growth_potential} ובריאות פיננסית {financial_health}'
+            }
+        }
+        
+    except Exception as e:
+        logging.error(f"Error getting comprehensive financial analysis for {symbol}: {e}")
+        return {
+            'basic_info': {'sector': 'לא ידוע', 'industry': 'לא ידוע'},
+            'growth_metrics': {'growth_potential': 'לא ידוע'},
+            'risk_assessment': {'risk_level': 'בינוני'},
+            'outlook': {'next_quarter': 'לא ידוע'}
+        }
+
+def get_fundamental_analysis(symbol: str) -> Dict[str, Any]:
+    """Get comprehensive fundamental analysis for a stock"""
+    try:
+        # Get the comprehensive analysis
+        comprehensive_analysis = get_comprehensive_financial_analysis(symbol)
+        
+        # Extract backward-compatible format for existing code
+        basic_info = comprehensive_analysis.get('basic_info', {})
+        valuation = comprehensive_analysis.get('valuation_metrics', {})
+        health = comprehensive_analysis.get('financial_health', {})
+        growth = comprehensive_analysis.get('growth_metrics', {})
+        analyst = comprehensive_analysis.get('analyst_data', {})
+        risk = comprehensive_analysis.get('risk_assessment', {})
+        
+        return {
+            'sector': basic_info.get('sector', 'לא ידוע'),
+            'industry': basic_info.get('industry', 'לא ידוע'),
+            'market_cap_billions': basic_info.get('market_cap_billions', 0),
+            'pe_ratio': valuation.get('pe_ratio', {}).get('value'),
+            'forward_pe': valuation.get('forward_pe', {}).get('value'),
+            'price_to_book': valuation.get('price_to_book', {}).get('value'),
+            'debt_to_equity': health.get('debt_to_equity', {}).get('value'),
+            'roe_percent': health.get('roe', {}).get('value'),
+            'revenue_growth_percent': growth.get('revenue_growth', {}).get('value'),
+            'earnings_growth_percent': growth.get('earnings_growth', {}).get('value'),
+            'profit_margins_percent': growth.get('profit_margins', {}).get('value'),
+            'analyst_recommendation': analyst.get('recommendation', 'לא ידוע'),
+            'target_price': analyst.get('target_price'),
+            'upside_potential_percent': analyst.get('upside_potential', 0),
+            'beta': risk.get('beta'),
+            'risk_level': risk.get('risk_level', 'בינוני'),
+            'growth_potential': growth.get('growth_potential', 'לא ידוע'),
+            'financial_health': health.get('overall_health', 'לא ידוע'),
+            # Add comprehensive analysis for enhanced features
+            'comprehensive_analysis': comprehensive_analysis
         }
         
     except Exception as e:
