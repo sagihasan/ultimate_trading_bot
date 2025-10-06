@@ -547,7 +547,7 @@ async def analyze_stock(request: StockRequest):
             symbol=symbol,
             current_price=technical_data.get('price', 0),
             technical_indicators=technical_data,
-            sector_performance=sector_data,
+            fundamental_analysis=fundamental_data,
             market_indices=market_data,
             ai_analysis=ai_analysis,
             trading_recommendation=trading_signal
