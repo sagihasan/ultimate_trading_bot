@@ -921,7 +921,7 @@ def determine_order_type(signal_type: str, current_price: float, entry_price: fl
         return "MARKET"
 
 def calculate_advanced_risk_reward(entry_price: float, stop_loss: float, resistance_levels: List[float]) -> Dict[str, Any]:
-    \"\"\"Calculate advanced risk-reward ratios with multiple targets\"\"\"
+    """Calculate advanced risk-reward ratios with multiple targets"""
     try:
         risk = abs(entry_price - stop_loss)
         if risk <= 0:
