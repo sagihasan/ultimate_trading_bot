@@ -1038,7 +1038,10 @@ async def analyze_stock(request: StockRequest):
         technical_data = calculate_technical_indicators(hist)
         
         # Get comprehensive fundamental analysis
-        fundamental_data = get_fundamental_analysis(symbol)
+        fundamental_data = get_comprehensive_financial_analysis(symbol)
+        
+        # Get company news
+        company_news = get_company_news(symbol)
         
         # Get market indices
         market_data = get_market_indices()
