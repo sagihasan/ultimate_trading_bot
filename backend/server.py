@@ -445,6 +445,8 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
             take_profit_2 = support * 0.98
             position_size_percent = 2.0
             risk_reward = "1:2"
+            volatility = abs(technical_data.get('price_change_percent', 0)) / 100
+            order_type = determine_order_type("SELL", price, entry_price, volatility)
         
         else:
             # Hold conditions
