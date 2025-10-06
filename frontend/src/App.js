@@ -75,6 +75,7 @@ const TradingDashboard = () => {
       });
       setStockAnalysis(response.data);
       loadTradingSignals(); // Refresh signals
+      loadRecommendationsSummary(); // Refresh summary
     } catch (error) {
       console.error('שגיאה בניתוח המניה:', error);
       setError(error.response?.data?.detail || 'שגיאה בניתוח המניה');
