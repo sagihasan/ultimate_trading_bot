@@ -547,15 +547,15 @@ def get_comprehensive_financial_analysis(symbol: str) -> Dict[str, Any]:
         ticker = yf.Ticker(symbol)
         info = ticker.info
         
-        # Get financial statements
+        # Get financial statements (for future use)
         try:
-            financials = ticker.financials
-            balance_sheet = ticker.balance_sheet
-            cashflow = ticker.cashflow
-        except:
-            financials = None
-            balance_sheet = None
-            cashflow = None
+            # These will be used for advanced financial analysis in future updates
+            _ = ticker.financials
+            _ = ticker.balance_sheet
+            _ = ticker.cashflow
+        except Exception:
+            # Financial statements not available
+            pass
         
         # Basic company info
         sector = info.get('sector', 'לא ידוע')
