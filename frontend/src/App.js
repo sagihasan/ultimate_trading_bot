@@ -297,12 +297,31 @@ const TradingDashboard = () => {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>RSI: <span className="font-semibold">{stockAnalysis.technical_indicators?.rsi?.toFixed(1) || 'N/A'}</span></div>
-                    <div>MACD: <span className="font-semibold">{stockAnalysis.technical_indicators?.macd?.toFixed(3) || 'N/A'}</span></div>
-                    <div>תמיכה: <span className="font-semibold">${stockAnalysis.technical_indicators?.support_level?.toFixed(2) || 'N/A'}</span></div>
-                    <div>התנגדות: <span className="font-semibold">${stockAnalysis.technical_indicators?.resistance_level?.toFixed(2) || 'N/A'}</span></div>
+                  {/* Technical Indicators */}
+                  <div className="mb-4">
+                    <h4 className="font-semibold text-slate-800 mb-2">נתונים טכניים</h4>
+                    <div className="grid grid-cols-2 gap-2 text-sm bg-blue-50 p-3 rounded">
+                      <div>RSI: <span className="font-semibold">{stockAnalysis.technical_indicators?.rsi?.toFixed(1) || 'N/A'}</span></div>
+                      <div>MACD: <span className="font-semibold">{stockAnalysis.technical_indicators?.macd?.toFixed(3) || 'N/A'}</span></div>
+                      <div>תמיכה: <span className="font-semibold">${stockAnalysis.technical_indicators?.support_level?.toFixed(2) || 'N/A'}</span></div>
+                      <div>התנגדות: <span className="font-semibold">${stockAnalysis.technical_indicators?.resistance_level?.toFixed(2) || 'N/A'}</span></div>
+                    </div>
                   </div>
+
+                  {/* Fundamental Analysis */}
+                  {stockAnalysis.fundamental_analysis && (
+                    <div className="mb-4">
+                      <h4 className="font-semibold text-slate-800 mb-2">ניתוח פונדמנטלי</h4>
+                      <div className="grid grid-cols-2 gap-2 text-sm bg-emerald-50 p-3 rounded">
+                        <div>P/E: <span className="font-semibold">{stockAnalysis.fundamental_analysis.pe_ratio || 'N/A'}</span></div>
+                        <div>צמיחת הכנסות: <span className="font-semibold">{stockAnalysis.fundamental_analysis.revenue_growth_percent ? `${stockAnalysis.fundamental_analysis.revenue_growth_percent}%` : 'N/A'}</span></div>
+                        <div>מרווח רווח: <span className="font-semibold">{stockAnalysis.fundamental_analysis.profit_margins_percent ? `${stockAnalysis.fundamental_analysis.profit_margins_percent}%` : 'N/A'}</span></div>
+                        <div>פוטנציאל צמיחה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.growth_potential || 'N/A'}</span></div>
+                        <div>אנליסטים: <span className="font-semibold">{stockAnalysis.fundamental_analysis.analyst_recommendation || 'N/A'}</span></div>
+                        <div>פוטנציאל עליה: <span className="font-semibold">{stockAnalysis.fundamental_analysis.upside_potential_percent ? `${stockAnalysis.fundamental_analysis.upside_potential_percent}%` : 'N/A'}</span></div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Trading Signal */}
                   <div className="p-4 bg-white rounded-lg border border-slate-200">
