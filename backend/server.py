@@ -102,6 +102,7 @@ class StockAnalysis(BaseModel):
     technical_indicators: Dict[str, Any]
     fundamental_analysis: Dict[str, Any]
     market_indices: Dict[str, Any]
+    company_news: List[Dict[str, Any]]
     ai_analysis: str
     trading_recommendation: TradingSignal
 
