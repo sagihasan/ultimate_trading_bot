@@ -1725,6 +1725,132 @@ async def get_market_sectors():
         logging.error(f"Error getting market sectors: {e}")
         raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סקטורי השוק: {str(e)}")
 
+@api_router.get("/market-analysis/comprehensive")
+async def get_comprehensive_market_analysis_endpoint():
+    """Get comprehensive market analysis with sector performance and gaps"""
+    try:
+        analysis = await get_comprehensive_market_analysis()
+        return analysis
+    except Exception as e:
+        logging.error(f"Error getting comprehensive market analysis: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בניתוח שוק מקיף: {str(e)}")
+
+@api_router.get("/sectors/{sector_name}/analysis")
+async def analyze_specific_sector(sector_name: str):
+    """Get detailed analysis of a specific sector"""
+    try:
+        all_stocks = get_all_available_stocks()
+        sector_stocks = [stock for stock in all_stocks if stock.get('sector', '').lower() == sector_name.lower()]
+        
+        if not sector_stocks:
+            raise HTTPException(status_code=404, detail=f"סקטור {sector_name} לא נמצא")
+        
+        analysis = await analyze_sector_performance(sector_name, sector_stocks)
+        
+        # Add subsector information
+        subsectors = get_detailed_subsectors()
+        analysis['subsectors'] = subsectors.get(sector_name, [])
+        
+        return analysis
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error analyzing sector {sector_name}: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בניתוח סקטור: {str(e)}")
+
+@api_router.get("/stocks/{symbol}/gaps")
+async def analyze_stock_gaps(symbol: str):
+    """Analyze price gaps for a specific stock"""
+    try:
+        ticker = yf.Ticker(symbol.upper())
+        hist = ticker.history(period="1mo")  # Get more data for gap analysis
+        
+        if hist.empty:
+            raise HTTPException(status_code=404, detail=f"לא נמצאו נתונים עבור {symbol}")
+        
+        gap_analysis = detect_price_gaps(hist)
+        
+        # Add more detailed gap information
+        detailed_gaps = []
+        for i in range(1, min(len(hist), 10)):  # Check last 10 days
+            current = hist.iloc[-i]
+            previous = hist.iloc[-i-1]
+            
+            gap_up = current['Low'] > previous['High']
+            gap_down = current['High'] < previous['Low']
+            
+            if gap_up or gap_down:
+                gap_type = 'עליה' if gap_up else 'ירידה'
+                if gap_up:
+                    gap_size = (current['Low'] - previous['High']) / previous['High'] * 100
+                else:
+                    gap_size = (previous['Low'] - current['High']) / previous['Low'] * 100
+                
+                detailed_gaps.append({
+                    'date': hist.index[-i].strftime('%Y-%m-%d'),
+                    'type': f'גאפ {gap_type}',
+                    'size_percent': round(gap_size, 2),
+                    'strength': 'חזק' if gap_size > 3 else 'בינוני' if gap_size > 1 else 'חלש',
+                    'days_ago': i
+                })
+        
+        return {
+            'symbol': symbol.upper(),
+            'current_gap_analysis': gap_analysis,
+            'detailed_gaps_history': detailed_gaps[:5],  # Last 5 gaps
+            'total_gaps_found': len(detailed_gaps),
+            'analysis_period': '30 ימים'
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error analyzing gaps for {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בניתוח גאפים: {str(e)}")
+
+class SectorComparisonRequest(BaseModel):
+    sectors: List[str] = ["Technology", "Healthcare", "Financial Services"]
+
+@api_router.post("/sectors/compare")
+async def compare_sectors(request: SectorComparisonRequest):
+    """Compare performance of multiple sectors"""
+    try:
+        all_stocks = get_all_available_stocks()
+        sector_comparisons = []
+        
+        for sector_name in request.sectors:
+            sector_stocks = [stock for stock in all_stocks if stock.get('sector', '') == sector_name]
+            if sector_stocks:
+                analysis = await analyze_sector_performance(sector_name, sector_stocks)
+                sector_comparisons.append(analysis)
+        
+        # Sort by performance
+        sector_comparisons.sort(key=lambda x: x.get('average_performance', 0), reverse=True)
+        
+        # Create comparison summary
+        best_sector = sector_comparisons[0] if sector_comparisons else None
+        worst_sector = sector_comparisons[-1] if sector_comparisons else None
+        
+        return {
+            'comparison_results': sector_comparisons,
+            'best_performing_sector': {
+                'name': best_sector['hebrew_name'],
+                'performance': f"{best_sector['average_performance']}%",
+                'strength': best_sector['sector_strength']
+            } if best_sector else None,
+            'worst_performing_sector': {
+                'name': worst_sector['hebrew_name'],
+                'performance': f"{worst_sector['average_performance']}%",
+                'strength': worst_sector['sector_strength']
+            } if worst_sector else None,
+            'total_sectors_compared': len(sector_comparisons)
+        }
+        
+    except Exception as e:
+        logging.error(f"Error comparing sectors: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בהשוואת סקטורים: {str(e)}")
+
 def translate_sector_name(sector: str) -> str:
     """Translate sector names to Hebrew"""
     translations = {
