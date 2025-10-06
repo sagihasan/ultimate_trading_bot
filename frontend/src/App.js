@@ -37,7 +37,14 @@ const TradingDashboard = () => {
     loadMarketOverview();
     loadTradingSignals();
     loadRecommendationsSummary();
+    loadAllStocks();
+    loadMarketSectors();
   }, []);
+
+  // Filter stocks when search query or sector changes
+  useEffect(() => {
+    filterStocks();
+  }, [searchQuery, selectedSector, allStocks]);
 
   const loadMarketOverview = async () => {
     try {
