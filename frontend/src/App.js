@@ -74,6 +74,72 @@ const TradingDashboard = () => {
     }
   };
 
+  const loadAllStocks = async () => {
+    try {
+      const response = await axios.get(`${API}/all-stocks`);
+      setAllStocks(response.data.stocks);
+      setFilteredStocks(response.data.stocks);
+    } catch (error) {
+      console.error('שגיאה בטעינת רשימת המניות:', error);
+    }
+  };
+
+  const loadMarketSectors = async () => {
+    try {
+      const response = await axios.get(`${API}/market-sectors`);
+      setMarketSectors(response.data.sectors);
+    } catch (error) {
+      console.error('שגיאה בטעינת סקטורים:', error);
+    }
+  };
+
+  const filterStocks = () => {
+    let filtered = allStocks;
+
+    // Filter by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(stock =>
+        stock.symbol.toLowerCase().includes(query) ||
+        stock.name.toLowerCase().includes(query) ||
+        (stock.sector && stock.sector.toLowerCase().includes(query))
+      );
+    }
+
+    // Filter by sector
+    if (selectedSector) {
+      filtered = filtered.filter(stock => stock.sector === selectedSector);
+    }
+
+    setFilteredStocks(filtered.slice(0, 100)); // Limit to 100 for performance
+  };
+
+  const selectStockFromPicker = (symbol) => {
+    setSelectedStock(symbol);
+    setShowStockPicker(false);
+  };
+
+  const performBulkScan = async (symbols = []) => {
+    setBulkScanLoading(true);
+    setError('');
+    setBulkScanResults(null);
+
+    try {
+      const payload = {
+        symbols: symbols.length > 0 ? symbols : [],
+        max_stocks: 15
+      };
+
+      const response = await axios.post(`${API}/bulk-market-scan`, payload);
+      setBulkScanResults(response.data);
+    } catch (error) {
+      console.error('שגיאה בסריקת שוק מורחבת:', error);
+      setError('שגיאה בסריקת שוק מורחבת');
+    } finally {
+      setBulkScanLoading(false);
+    }
+  };
+
   const analyzeStock = async () => {
     if (!selectedStock.trim()) {
       setError('אנא הכנס סימול מניה');
