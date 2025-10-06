@@ -94,6 +94,7 @@ const TradingDashboard = () => {
         symbols: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA', 'NFLX']
       });
       setScanResults(response.data);
+      loadRecommendationsSummary(); // Refresh summary after scan
     } catch (error) {
       console.error('שגיאה בסריקת השוק:', error);
       setError('שגיאה בסריקת השוק');
