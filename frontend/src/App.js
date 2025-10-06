@@ -50,6 +50,15 @@ const TradingDashboard = () => {
     }
   };
 
+  const loadRecommendationsSummary = async () => {
+    try {
+      const response = await axios.get(`${API}/recommendations-summary`);
+      setRecommendationsSummary(response.data);
+    } catch (error) {
+      console.error('שגיאה בטעינת סיכום המלצות:', error);
+    }
+  };
+
   const analyzeStock = async () => {
     if (!selectedStock.trim()) {
       setError('אנא הכנס סימול מניה');
