@@ -66,7 +66,145 @@ class MarketRequest(BaseModel):
 class StockRequest(BaseModel):
     symbol: str
 
-# Helper Functions
+# Advanced Technical Analysis Functions
+def detect_candlestick_patterns(data: pd.DataFrame) -> Dict[str, Any]:
+    """Detect candlestick reversal patterns"""
+    try:
+        patterns = {}
+        
+        if len(data) < 5:
+            return patterns
+            
+        # Get recent candles
+        recent = data.tail(5)
+        
+        # Hammer pattern
+        for i in range(1, len(recent)):
+            candle = recent.iloc[i]
+            body = abs(candle['Close'] - candle['Open'])
+            lower_shadow = candle['Open'] if candle['Open'] < candle['Close'] else candle['Close']
+            lower_shadow = lower_shadow - candle['Low']
+            upper_shadow = candle['High'] - (candle['Open'] if candle['Open'] > candle['Close'] else candle['Close'])
+            
+            # Hammer: small body, long lower shadow
+            if body > 0 and lower_shadow > body * 2 and upper_shadow < body * 0.5:
+                patterns['hammer'] = {
+                    'detected': True,
+                    'type': 'פטיש',
+                    'meaning': 'אות היפוך עולה פוטנציאלי',
+                    'strength': 'בינוני',
+                    'action': 'רמז לקנייה'
+                }
+            
+            # Shooting star: small body, long upper shadow
+            if body > 0 and upper_shadow > body * 2 and lower_shadow < body * 0.5:
+                patterns['shooting_star'] = {
+                    'detected': True,
+                    'type': 'כוכב נופל',
+                    'meaning': 'אות היפוך יורד פוטנציאלי',
+                    'strength': 'בינוני',
+                    'action': 'רמז למכירה'
+                }
+        
+        # Doji pattern
+        last_candle = recent.iloc[-1]
+        body_size = abs(last_candle['Close'] - last_candle['Open'])
+        candle_range = last_candle['High'] - last_candle['Low']
+        
+        if candle_range > 0 and body_size / candle_range < 0.1:
+            patterns['doji'] = {
+                'detected': True,
+                'type': 'דוג\'י',
+                'meaning': 'חוסר החלטה בשוק, היפוך אפשרי',
+                'strength': 'חלש',
+                'action': 'המתן לאישור'
+            }
+        
+        return patterns
+    except Exception as e:
+        logging.error(f"Error detecting candlestick patterns: {e}")
+        return {}
+
+def calculate_support_resistance_levels(data: pd.DataFrame) -> Dict[str, Any]:
+    """Calculate dynamic support and resistance levels"""
+    try:
+        from scipy.signal import argrelextrema
+        
+        closes = data['Close'].values
+        highs = data['High'].values
+        lows = data['Low'].values
+        
+        # Find local maxima and minima
+        max_indices = argrelextrema(highs, np.greater, order=5)[0]
+        min_indices = argrelextrema(lows, np.less, order=5)[0]
+        
+        # Get resistance levels (recent highs)
+        resistance_levels = []
+        if len(max_indices) > 0:
+            for idx in max_indices[-3:]:  # Last 3 resistance levels
+                resistance_levels.append({
+                    'level': float(highs[idx]),
+                    'strength': 'חזק' if len([x for x in highs if abs(x - highs[idx]) < highs[idx] * 0.01]) > 1 else 'בינוני',
+                    'type': 'התנגדות'
+                })
+        
+        # Get support levels (recent lows)
+        support_levels = []
+        if len(min_indices) > 0:
+            for idx in min_indices[-3:]:  # Last 3 support levels
+                support_levels.append({
+                    'level': float(lows[idx]),
+                    'strength': 'חזק' if len([x for x in lows if abs(x - lows[idx]) < lows[idx] * 0.01]) > 1 else 'בינוני',
+                    'type': 'תמיכה'
+                })
+        
+        current_price = closes[-1]
+        
+        return {
+            'support_levels': sorted(support_levels, key=lambda x: abs(x['level'] - current_price))[:2],
+            'resistance_levels': sorted(resistance_levels, key=lambda x: abs(x['level'] - current_price))[:2],
+            'nearest_support': min(support_levels, key=lambda x: abs(x['level'] - current_price))['level'] if support_levels else current_price * 0.95,
+            'nearest_resistance': min(resistance_levels, key=lambda x: abs(x['level'] - current_price))['level'] if resistance_levels else current_price * 1.05
+        }
+        
+    except Exception as e:
+        logging.error(f"Error calculating support/resistance: {e}")
+        return {
+            'support_levels': [],
+            'resistance_levels': [],
+            'nearest_support': data['Low'].min(),
+            'nearest_resistance': data['High'].max()
+        }
+
+def calculate_trend_lines(data: pd.DataFrame) -> Dict[str, Any]:
+    """Calculate trend lines"""
+    try:
+        closes = data['Close'].values
+        dates = np.arange(len(closes))
+        
+        # Calculate linear regression for trend
+        slope, intercept = np.polyfit(dates[-20:], closes[-20:], 1)
+        
+        trend_direction = 'עולה' if slope > 0 else 'יורדת' if slope < 0 else 'צדדית'
+        trend_strength = 'חזקה' if abs(slope) > closes[-1] * 0.01 else 'בינונית' if abs(slope) > closes[-1] * 0.005 else 'חלשה'
+        
+        # Calculate trend channel
+        upper_trend = intercept + slope * len(dates) + np.std(closes[-20:])
+        lower_trend = intercept + slope * len(dates) - np.std(closes[-20:])
+        
+        return {
+            'trend_direction': trend_direction,
+            'trend_strength': trend_strength,
+            'trend_slope': float(slope),
+            'upper_trend_line': float(upper_trend),
+            'lower_trend_line': float(lower_trend),
+            'trend_channel_position': 'עליון' if closes[-1] > upper_trend * 0.95 else 'תחתון' if closes[-1] < lower_trend * 1.05 else 'אמצע'
+        }
+    except Exception as e:
+        logging.error(f"Error calculating trend lines: {e}")
+        return {'trend_direction': 'לא ידוע', 'trend_strength': 'לא ידוע'}
+
+# Enhanced Technical Analysis
 def calculate_technical_indicators(data: pd.DataFrame) -> Dict[str, Any]:
     """Calculate technical indicators for stock data"""
     try:
