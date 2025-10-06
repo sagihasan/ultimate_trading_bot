@@ -31,6 +31,9 @@ const TradingDashboard = () => {
   const [showStockPicker, setShowStockPicker] = useState(false);
   const [bulkScanResults, setBulkScanResults] = useState(null);
   const [bulkScanLoading, setBulkScanLoading] = useState(false);
+  const [marketAnalysis, setMarketAnalysis] = useState(null);
+  const [showSectorAnalysis, setShowSectorAnalysis] = useState(false);
+  const [sectorAnalysisLoading, setSectorAnalysisLoading] = useState(false);
 
   // Load initial data
   useEffect(() => {
