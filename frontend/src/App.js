@@ -363,7 +363,11 @@ const TradingDashboard = () => {
                       <div>טייק רווח 1: <span className="font-semibold">${stockAnalysis.trading_recommendation.take_profit?.toFixed(2)}</span></div>
                       <div>טייק רווח 2: <span className="font-semibold">${stockAnalysis.trading_recommendation.take_profit_2?.toFixed(2) || 'N/A'}</span></div>
                       <div>יחס סיכון-רווח: <span className="font-semibold">{stockAnalysis.trading_recommendation.risk_reward_ratio}</span></div>
-                      <div>סוג פקודה: <span className="font-semibold">{getOrderTypeText(stockAnalysis.trading_recommendation.order_type)}</span></div>
+                      <div className="col-span-2">
+                        <span>סוג פקודה: </span>
+                        <span className="font-semibold">{getOrderTypeText(stockAnalysis.trading_recommendation.order_type)}</span>
+                        <div className="text-xs text-slate-500 mt-1">{getOrderTypeExplanation(stockAnalysis.trading_recommendation.order_type)}</div>
+                      </div>
                     </div>
                     
                     <div className="mb-3">
