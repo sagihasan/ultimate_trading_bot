@@ -22,6 +22,7 @@ const TradingDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [scanResults, setScanResults] = useState([]);
   const [error, setError] = useState('');
+  const [recommendationsSummary, setRecommendationsSummary] = useState(null);
 
   // Load initial data
   useEffect(() => {
