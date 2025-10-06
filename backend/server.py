@@ -973,8 +973,15 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
         confidence = 0.5
         order_type = "MARKET"
         
-        # Buy conditions - more aggressive for swing trading
-        if ((rsi and rsi < 45) or (macd and macd_signal and macd > macd_signal)) and price > support * 1.01:
+        # Enhanced buy conditions for swing trading
+        buy_signals = 0
+        if rsi and rsi < 45: buy_signals += 1
+        if macd and macd_signal and macd > macd_signal: buy_signals += 1
+        if price > support * 1.01: buy_signals += 1
+        if technical_data.get('overall_trend') == 'עולה חזק': buy_signals += 2
+        if technical_data.get('volume_analysis', {}).get('status') == 'חיובי': buy_signals += 1
+        
+        if buy_signals >= 3:
             signal_type = "BUY"
             confidence = calculate_signal_strength(technical_data, "BUY")
             entry_price = price
