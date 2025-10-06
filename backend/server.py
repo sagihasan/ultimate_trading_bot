@@ -1176,6 +1176,38 @@ async def get_recommendations_summary():
         logging.error(f"Error getting recommendations summary: {e}")
         raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סיכום המלצות: {str(e)}")
 
+@api_router.get("/comprehensive-analysis/{symbol}")
+async def get_comprehensive_analysis(symbol: str):
+    """Get comprehensive financial analysis for a stock"""
+    try:
+        symbol = symbol.upper()
+        
+        # Get comprehensive financial analysis
+        comprehensive_data = get_comprehensive_financial_analysis(symbol)
+        
+        # Get company news for additional context
+        company_name = comprehensive_data.get('basic_info', {}).get('industry', '')
+        news_data = get_company_news(symbol, company_name)
+        
+        return {
+            "symbol": symbol,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "financial_analysis": comprehensive_data,
+            "recent_news": news_data[:3],  # Top 3 news items
+            "analysis_summary": {
+                "investment_grade": comprehensive_data.get('financial_health', {}).get('overall_health', 'לא ידוע'),
+                "growth_outlook": comprehensive_data.get('growth_metrics', {}).get('growth_potential', 'לא ידוע'),
+                "risk_level": comprehensive_data.get('risk_assessment', {}).get('risk_level', 'בינוני'),
+                "next_quarter_outlook": comprehensive_data.get('outlook', {}).get('next_quarter', 'לא ידוע'),
+                "key_strengths": comprehensive_data.get('growth_metrics', {}).get('growth_factors', []),
+                "investment_thesis": comprehensive_data.get('outlook', {}).get('investment_thesis', 'ניתוח לא זמין')
+            }
+        }
+        
+    except Exception as e:
+        logging.error(f"Error getting comprehensive analysis for {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת ניתוח מקיף: {str(e)}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
