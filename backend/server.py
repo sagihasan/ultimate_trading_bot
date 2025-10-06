@@ -21,6 +21,7 @@ from bs4 import BeautifulSoup
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import time
+from statistics import mean, stdev
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
