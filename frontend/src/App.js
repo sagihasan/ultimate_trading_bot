@@ -786,6 +786,164 @@ const TradingDashboard = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Stock Picker Modal */}
+        {showStockPicker && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" dir="rtl">
+            <Card className="max-w-4xl w-full mx-4 max-h-[80vh] overflow-hidden">
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <CardTitle className="text-xl text-slate-800">🔍 בחר מניה מהשוק ({allStocks.length} מניות זמינות)</CardTitle>
+                  <Button 
+                    onClick={() => setShowStockPicker(false)}
+                    className="bg-red-500 hover:bg-red-600 text-white"
+                  >
+                    ✕
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {/* Search and Filter */}
+                <div className="mb-4 space-y-3">
+                  <div className="flex gap-2">
+                    <Input
+                      type="text"
+                      placeholder="חפש לפי סימול, שם חברה או סקטור..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="flex-1"
+                    />
+                    <select 
+                      value={selectedSector}
+                      onChange={(e) => setSelectedSector(e.target.value)}
+                      className="px-3 py-2 border rounded-md bg-white"
+                    >
+                      <option value="">כל הסקטורים</option>
+                      {marketSectors.map(sector => (
+                        <option key={sector.name} value={sector.name}>
+                          {sector.hebrew_name} ({sector.stock_count})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="text-sm text-slate-600">
+                    מציג {filteredStocks.length} מתוך {allStocks.length} מניות
+                  </div>
+                </div>
+
+                {/* Stock List */}
+                <div className="max-h-96 overflow-y-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {filteredStocks.map((stock) => (
+                      <div 
+                        key={stock.symbol}
+                        onClick={() => selectStockFromPicker(stock.symbol)}
+                        className="p-3 border rounded-lg cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                      >
+                        <div className="font-bold text-blue-800">{stock.symbol}</div>
+                        <div className="text-sm text-slate-700 truncate">{stock.name}</div>
+                        <div className="text-xs text-slate-500">{stock.sector}</div>
+                        <div className="text-xs text-slate-400">{stock.exchange}</div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {filteredStocks.length === 0 && (
+                    <div className="text-center text-slate-500 py-8">
+                      לא נמצאו מניות התואמות את החיפוש
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick Sector Selection */}
+                <div className="mt-4 pt-4 border-t">
+                  <div className="text-sm font-semibold text-slate-700 mb-2">בחירה מהירה לפי סקטור:</div>
+                  <div className="flex flex-wrap gap-2">
+                    {marketSectors.slice(0, 6).map(sector => (
+                      <Button
+                        key={sector.name}
+                        onClick={() => performBulkScan(sector.top_symbols)}
+                        className="text-xs bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        disabled={bulkScanLoading}
+                      >
+                        סרוק {sector.hebrew_name} ({sector.stock_count})
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Bulk Scan Results */}
+        {bulkScanResults && (
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-xl text-slate-800">
+                🚀 תוצאות סריקת שוק מורחבת ({bulkScanResults.analyzed_count} מניות)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Top Opportunities */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="bulk-scan-results">
+                {bulkScanResults.analysis_results
+                  .filter(result => result.analysis.trading_recommendation.signal_type !== 'HOLD')
+                  .slice(0, 9)
+                  .map((result) => (
+                  <div key={result.symbol} className="p-4 bg-slate-50 rounded-lg border">
+                    <div className="flex justify-between items-center mb-2">
+                      <div>
+                        <h3 className="font-bold text-slate-800">{result.symbol}</h3>
+                        <p className="text-xs text-slate-600 truncate">{result.analysis.fundamental_analysis?.basic_info?.industry || 'לא ידוע'}</p>
+                      </div>
+                      <Badge className={`${getSignalColor(result.analysis.trading_recommendation.signal_type)} text-white`}>
+                        {getSignalText(result.analysis.trading_recommendation.signal_type)}
+                      </Badge>
+                    </div>
+                    
+                    <div className="space-y-1 text-sm text-slate-600">
+                      <div>מחיר: <span className="font-semibold">${result.analysis.current_price?.toFixed(2)}</span></div>
+                      <div>יעד: <span className="font-semibold">${result.analysis.trading_recommendation.take_profit?.toFixed(2)}</span></div>
+                      <div>יחס ס/ר: <span className="font-semibold">{result.analysis.trading_recommendation.risk_reward_ratio}</span></div>
+                      <div>ביטחון: <span className="font-semibold">{(result.analysis.trading_recommendation.confidence_score * 100).toFixed(0)}%</span></div>
+                      <div>סוג פקודה: <span className="font-semibold">{getOrderTypeText(result.analysis.trading_recommendation.order_type)}</span></div>
+                    </div>
+                    
+                    <div className="mt-2">
+                      <Progress value={result.analysis.trading_recommendation.confidence_score * 100} className="h-1" />
+                    </div>
+                    
+                    <Button
+                      onClick={() => {
+                        setSelectedStock(result.symbol);
+                        setStockAnalysis(result.analysis);
+                      }}
+                      className="w-full mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      הצג פרטים מלאים
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              {bulkScanResults.failed_count > 0 && (
+                <div className="mt-4 p-3 bg-amber-50 rounded border border-amber-200">
+                  <div className="text-amber-800 text-sm">
+                    <strong>שים לב:</strong> {bulkScanResults.failed_count} מניות לא ניתנות לניתוח כרגע
+                  </div>
+                </div>
+              )}
+
+              {bulkScanResults.analysis_results.filter(r => r.analysis.trading_recommendation.signal_type !== 'HOLD').length === 0 && (
+                <div className="text-center text-slate-500 py-8">
+                  לא נמצאו הזדמנויות מסחר פעילות ברגע זה
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
