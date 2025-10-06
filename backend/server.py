@@ -410,14 +410,66 @@ async def market_overview():
     """Get market overview with indices"""
     try:
         market_data = get_market_indices()
+        
+        # Calculate market sentiment based on multiple factors
+        spy_change = market_data.get('SPY', {}).get('change_percent', 0)
+        vix_price = market_data.get('^VIX', {}).get('price', 20)
+        
+        # VIX interpretation: <20 = low fear, 20-30 = moderate, >30 = high fear
+        fear_level = "נמוך" if vix_price < 20 else "בינוני" if vix_price < 30 else "גבוה"
+        market_sentiment = "חיובי" if spy_change > 0 and vix_price < 25 else "שלילי" if spy_change < -0.5 or vix_price > 30 else "מעורב"
+        
         return {
             "market_indices": market_data,
-            "market_sentiment": "חיובי" if market_data.get('SPY', {}).get('change_percent', 0) > 0 else "שלילי",
+            "market_sentiment": market_sentiment,
+            "fear_greed_level": fear_level,
+            "vix_level": vix_price,
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
     except Exception as e:
         logging.error(f"Error getting market overview: {e}")
         raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סקירת השוק: {str(e)}")
+
+@api_router.get("/recommendations-summary")
+async def get_recommendations_summary():
+    """Get daily recommendations summary"""
+    try:
+        # Get today's signals
+        today = datetime.now(timezone.utc).date()
+        signals = await db.trading_signals.find({
+            "created_at": {"$gte": today.isoformat()}
+        }).to_list(100)
+        
+        # Categorize signals
+        buy_signals = []
+        sell_signals = []
+        hold_signals = []
+        
+        for signal in signals:
+            signal_obj = TradingSignal(**signal) if isinstance(signal.get('created_at'), str) else signal
+            if signal_obj.signal_type == "BUY" and signal_obj.confidence_score > 0.6:
+                buy_signals.append(signal_obj)
+            elif signal_obj.signal_type == "SELL" and signal_obj.confidence_score > 0.6:
+                sell_signals.append(signal_obj)
+            else:
+                hold_signals.append(signal_obj)
+        
+        # Sort by confidence
+        buy_signals.sort(key=lambda x: x.confidence_score, reverse=True)
+        sell_signals.sort(key=lambda x: x.confidence_score, reverse=True)
+        
+        return {
+            "date": today.isoformat(),
+            "total_analyzed": len(signals),
+            "buy_opportunities": buy_signals[:5],  # Top 5
+            "sell_opportunities": sell_signals[:5],
+            "hold_positions": hold_signals[:3],
+            "market_strength": "חזק" if len(buy_signals) > len(sell_signals) else "חלש" if len(sell_signals) > len(buy_signals) else "נייטרלי"
+        }
+        
+    except Exception as e:
+        logging.error(f"Error getting recommendations summary: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סיכום המלצות: {str(e)}")
 
 # Include the router in the main app
 app.include_router(api_router)
