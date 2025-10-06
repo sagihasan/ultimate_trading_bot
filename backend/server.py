@@ -55,7 +55,7 @@ class StockAnalysis(BaseModel):
     symbol: str
     current_price: float
     technical_indicators: Dict[str, Any]
-    sector_performance: Dict[str, Any]
+    fundamental_analysis: Dict[str, Any]
     market_indices: Dict[str, Any]
     ai_analysis: str
     trading_recommendation: TradingSignal
