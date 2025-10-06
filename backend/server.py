@@ -944,8 +944,8 @@ def calculate_advanced_risk_reward(entry_price: float, stop_loss: float, resista
         reward_1 = abs(target_1 - entry_price)
         reward_2 = abs(target_2 - entry_price)
         
-        ratio_1 = f\"1:{reward_1/risk:.1f}\" if risk > 0 else \"1:2\"
-        ratio_2 = f\"1:{reward_2/risk:.1f}\" if risk > 0 else \"1:3\"
+        ratio_1 = f"1:{reward_1/risk:.1f}" if risk > 0 else "1:2"
+        ratio_2 = f"1:{reward_2/risk:.1f}" if risk > 0 else "1:3"
         
         return {
             'primary_ratio': ratio_1,
