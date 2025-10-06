@@ -34,6 +34,49 @@ api_router = APIRouter(prefix="/api")
 # Initialize LLM Chat
 llm_api_key = os.environ.get('EMERGENT_LLM_KEY')
 
+# News API (using free service for demo - in production use paid service)
+def get_company_news(symbol: str, company_name: str = "") -> List[Dict[str, Any]]:
+    """Get recent news about the company"""
+    try:
+        # Use Yahoo Finance news as primary source
+        ticker = yf.Ticker(symbol)
+        news_data = ticker.news
+        
+        formatted_news = []
+        for news_item in news_data[:5]:  # Get top 5 news items
+            formatted_news.append({
+                'title': news_item.get('title', ''),
+                'summary': news_item.get('summary', '')[:200] + '...' if news_item.get('summary') else '',
+                'url': news_item.get('link', ''),
+                'published_date': datetime.fromtimestamp(news_item.get('providerPublishTime', 0)).strftime('%Y-%m-%d %H:%M') if news_item.get('providerPublishTime') else 'לא ידוע',
+                'publisher': news_item.get('publisher', 'לא ידוע'),
+                'sentiment': analyze_news_sentiment(news_item.get('title', '') + " " + news_item.get('summary', ''))
+            })
+        
+        return formatted_news
+    except Exception as e:
+        logging.error(f"Error getting company news: {e}")
+        return []
+
+def analyze_news_sentiment(text: str) -> str:
+    """Simple sentiment analysis for news"""
+    try:
+        positive_words = ['profit', 'growth', 'increase', 'beat', 'exceed', 'positive', 'strong', 'rise', 'gain', 'buy', 'upgrade']
+        negative_words = ['loss', 'decline', 'decrease', 'miss', 'weak', 'fall', 'drop', 'sell', 'downgrade', 'concern', 'risk']
+        
+        text_lower = text.lower()
+        positive_count = sum(1 for word in positive_words if word in text_lower)
+        negative_count = sum(1 for word in negative_words if word in text_lower)
+        
+        if positive_count > negative_count:
+            return 'חיובי'
+        elif negative_count > positive_count:
+            return 'שלילי'
+        else:
+            return 'נייטרלי'
+    except:
+        return 'לא ידוע'
+
 # Models
 class TradingSignal(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
