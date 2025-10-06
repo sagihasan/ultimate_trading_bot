@@ -1678,6 +1678,70 @@ async def get_recommendations_summary():
         logging.error(f"Error getting recommendations summary: {e}")
         raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סיכום המלצות: {str(e)}")
 
+@api_router.get("/market-sectors")
+async def get_market_sectors():
+    """Get all available market sectors with stock counts"""
+    try:
+        all_stocks = get_all_available_stocks()
+        
+        # Count stocks by sector
+        sector_counts = {}
+        for stock in all_stocks:
+            sector = stock.get('sector', 'Unknown')
+            if sector not in sector_counts:
+                sector_counts[sector] = {
+                    'count': 0,
+                    'stocks': [],
+                    'top_symbols': []
+                }
+            sector_counts[sector]['count'] += 1
+            sector_counts[sector]['stocks'].append(stock)
+            
+            # Keep top 5 symbols per sector
+            if len(sector_counts[sector]['top_symbols']) < 5:
+                sector_counts[sector]['top_symbols'].append(stock['symbol'])
+        
+        # Format response
+        sectors = []
+        for sector_name, data in sector_counts.items():
+            sectors.append({
+                'name': sector_name,
+                'stock_count': data['count'],
+                'top_symbols': data['top_symbols'],
+                'hebrew_name': translate_sector_name(sector_name)
+            })
+        
+        # Sort by stock count
+        sectors.sort(key=lambda x: x['stock_count'], reverse=True)
+        
+        return {
+            "total_sectors": len(sectors),
+            "sectors": sectors,
+            "total_stocks": len(all_stocks)
+        }
+        
+    except Exception as e:
+        logging.error(f"Error getting market sectors: {e}")
+        raise HTTPException(status_code=500, detail=f"שגיאה בקבלת סקטורי השוק: {str(e)}")
+
+def translate_sector_name(sector: str) -> str:
+    """Translate sector names to Hebrew"""
+    translations = {
+        'Technology': 'טכנולוגיה',
+        'Healthcare': 'בריאות',
+        'Financial Services': 'שירותים פיננסיים',
+        'Consumer Discretionary': 'צריכה בלתי הכרחית',
+        'Consumer Staples': 'צריכה הכרחית',
+        'Communication Services': 'שירותי תקשורת',
+        'Industrials': 'תעשייה',
+        'Energy': 'אנרגיה',
+        'Materials': 'חומרים',
+        'Utilities': 'שירותים ציבוריים',
+        'Real Estate': 'נדלן',
+        'Unknown': 'לא ידוע'
+    }
+    return translations.get(sector, sector)
+
 @api_router.get("/comprehensive-analysis/{symbol}")
 async def get_comprehensive_analysis(symbol: str):
     """Get comprehensive financial analysis for a stock"""
