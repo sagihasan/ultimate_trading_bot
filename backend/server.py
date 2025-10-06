@@ -206,47 +206,155 @@ def calculate_trend_lines(data: pd.DataFrame) -> Dict[str, Any]:
 
 # Enhanced Technical Analysis
 def calculate_technical_indicators(data: pd.DataFrame) -> Dict[str, Any]:
-    """Calculate technical indicators for stock data"""
+    """Calculate comprehensive technical indicators"""
     try:
-        # Basic indicators
+        # Multi-timeframe EMAs
+        data['EMA_9'] = ta.EMA(data['Close'], timeperiod=9)
+        data['EMA_20'] = ta.EMA(data['Close'], timeperiod=20)
+        data['EMA_50'] = ta.EMA(data['Close'], timeperiod=50)
+        data['EMA_100'] = ta.EMA(data['Close'], timeperiod=100)
+        data['EMA_200'] = ta.EMA(data['Close'], timeperiod=200)
+        
+        # SMAs for comparison
         data['SMA_20'] = ta.SMA(data['Close'], timeperiod=20)
         data['SMA_50'] = ta.SMA(data['Close'], timeperiod=50)
-        data['EMA_12'] = ta.EMA(data['Close'], timeperiod=12)
-        data['EMA_26'] = ta.EMA(data['Close'], timeperiod=26)
         
-        # RSI
+        # RSI with analysis
         data['RSI'] = ta.RSI(data['Close'], timeperiod=14)
         
-        # MACD
+        # MACD with histogram
         data['MACD'], data['MACD_signal'], data['MACD_hist'] = ta.MACD(data['Close'])
         
-        # Bollinger Bands
-        data['BB_upper'], data['BB_middle'], data['BB_lower'] = ta.BBANDS(data['Close'])
+        # Bollinger Bands with squeeze detection
+        data['BB_upper'], data['BB_middle'], data['BB_lower'] = ta.BBANDS(data['Close'], timeperiod=20, nbdevup=2, nbdevdn=2)
         
-        # Volume indicators
+        # Volume analysis
         data['Volume_SMA'] = ta.SMA(data['Volume'], timeperiod=20)
         
-        # Support and Resistance (simplified)
-        recent_high = data['High'].rolling(20).max().iloc[-1]
-        recent_low = data['Low'].rolling(20).min().iloc[-1]
+        # Stochastic oscillator
+        data['STOCH_K'], data['STOCH_D'] = ta.STOCH(data['High'], data['Low'], data['Close'])
+        
+        # Williams %R
+        data['WILLR'] = ta.WILLR(data['High'], data['Low'], data['Close'])
+        
+        # Average True Range (volatility)
+        data['ATR'] = ta.ATR(data['High'], data['Low'], data['Close'], timeperiod=14)
         
         latest = data.iloc[-1]
+        current_price = float(latest['Close'])
+        
+        # Get advanced analysis
+        candlestick_patterns = detect_candlestick_patterns(data)
+        support_resistance = calculate_support_resistance_levels(data)
+        trend_analysis = calculate_trend_lines(data)
+        
+        # EMA analysis with signals
+        ema_analysis = {
+            'ema_9': {
+                'value': float(latest['EMA_9']) if pd.notna(latest['EMA_9']) else None,
+                'signal': 'עליה' if current_price > float(latest['EMA_9']) else 'ירידה' if pd.notna(latest['EMA_9']) else 'לא זמין',
+                'status': 'חיובי' if current_price > float(latest['EMA_9']) else 'שלילי' if pd.notna(latest['EMA_9']) else 'לא זמין'
+            },
+            'ema_20': {
+                'value': float(latest['EMA_20']) if pd.notna(latest['EMA_20']) else None,
+                'signal': 'עליה' if current_price > float(latest['EMA_20']) else 'ירידה' if pd.notna(latest['EMA_20']) else 'לא זמין',
+                'status': 'חיובי' if current_price > float(latest['EMA_20']) else 'שלילי' if pd.notna(latest['EMA_20']) else 'לא זמין'
+            },
+            'ema_50': {
+                'value': float(latest['EMA_50']) if pd.notna(latest['EMA_50']) else None,
+                'signal': 'עליה' if current_price > float(latest['EMA_50']) else 'ירידה' if pd.notna(latest['EMA_50']) else 'לא זמין',
+                'status': 'חיובי' if current_price > float(latest['EMA_50']) else 'שלילי' if pd.notna(latest['EMA_50']) else 'לא זמין'
+            },
+            'ema_100': {
+                'value': float(latest['EMA_100']) if pd.notna(latest['EMA_100']) else None,
+                'signal': 'מגמה ארוכה עולה' if current_price > float(latest['EMA_100']) else 'מגמה ארוכה יורדת' if pd.notna(latest['EMA_100']) else 'לא זמין',
+                'status': 'חיובי' if current_price > float(latest['EMA_100']) else 'שלילי' if pd.notna(latest['EMA_100']) else 'לא זמין'
+            },
+            'ema_200': {
+                'value': float(latest['EMA_200']) if pd.notna(latest['EMA_200']) else None,
+                'signal': 'שוק שוורים' if current_price > float(latest['EMA_200']) else 'שוק דובים' if pd.notna(latest['EMA_200']) else 'לא זמין',
+                'status': 'חיובי' if current_price > float(latest['EMA_200']) else 'שלילי' if pd.notna(latest['EMA_200']) else 'לא זמין'
+            }
+        }
+        
+        # RSI analysis
+        rsi_value = float(latest['RSI']) if pd.notna(latest['RSI']) else None
+        rsi_analysis = {
+            'value': rsi_value,
+            'signal': 'קניות יתר' if rsi_value and rsi_value > 70 else 'מכירות יתר' if rsi_value and rsi_value < 30 else 'נייטרלי' if rsi_value else 'לא זמין',
+            'status': 'שלילי' if rsi_value and rsi_value > 70 else 'חיובי' if rsi_value and rsi_value < 30 else 'נייטרלי' if rsi_value else 'לא זמין'
+        }
+        
+        # MACD analysis  
+        macd_value = float(latest['MACD']) if pd.notna(latest['MACD']) else None
+        macd_signal_value = float(latest['MACD_signal']) if pd.notna(latest['MACD_signal']) else None
+        macd_analysis = {
+            'macd': macd_value,
+            'signal': macd_signal_value,
+            'histogram': float(latest['MACD_hist']) if pd.notna(latest['MACD_hist']) else None,
+            'crossover': 'חיובי' if macd_value and macd_signal_value and macd_value > macd_signal_value else 'שלילי' if macd_value and macd_signal_value else 'לא זמין',
+            'status': 'חיובי' if macd_value and macd_signal_value and macd_value > macd_signal_value else 'שלילי' if macd_value and macd_signal_value else 'לא זמין'
+        }
+        
+        # Bollinger Bands analysis
+        bb_upper = float(latest['BB_upper']) if pd.notna(latest['BB_upper']) else None
+        bb_lower = float(latest['BB_lower']) if pd.notna(latest['BB_lower']) else None
+        bb_middle = float(latest['BB_middle']) if pd.notna(latest['BB_middle']) else None
+        
+        bb_analysis = {
+            'upper': bb_upper,
+            'middle': bb_middle,
+            'lower': bb_lower,
+            'position': 'עליון' if bb_upper and current_price > bb_upper * 0.98 else 'תחתון' if bb_lower and current_price < bb_lower * 1.02 else 'אמצע',
+            'squeeze': 'כן' if bb_upper and bb_lower and (bb_upper - bb_lower) / bb_middle < 0.1 else 'לא' if bb_upper and bb_lower else 'לא זמין',
+            'status': 'קניות יתר' if bb_upper and current_price > bb_upper * 0.98 else 'מכירות יתר' if bb_lower and current_price < bb_lower * 1.02 else 'נורמלי'
+        }
+        
+        # Volume analysis
+        volume_ratio = float(latest['Volume'] / latest['Volume_SMA']) if pd.notna(latest['Volume_SMA']) else None
+        volume_analysis = {
+            'current': float(latest['Volume']) if 'Volume' in latest.index else None,
+            'average': float(latest['Volume_SMA']) if pd.notna(latest['Volume_SMA']) else None,
+            'ratio': volume_ratio,
+            'signal': 'נפח גבוה' if volume_ratio and volume_ratio > 1.5 else 'נפח נמוך' if volume_ratio and volume_ratio < 0.7 else 'נפח רגיל' if volume_ratio else 'לא זמין',
+            'status': 'חיובי' if volume_ratio and volume_ratio > 1.2 else 'שלילי' if volume_ratio and volume_ratio < 0.8 else 'נייטרלי'
+        }
+        
+        # Calculate overall trend signal
+        trend_signals = []
+        if ema_analysis['ema_20']['status'] == 'חיובי': trend_signals.append(1)
+        elif ema_analysis['ema_20']['status'] == 'שלילי': trend_signals.append(-1)
+        
+        if ema_analysis['ema_50']['status'] == 'חיובי': trend_signals.append(1)
+        elif ema_analysis['ema_50']['status'] == 'שלילי': trend_signals.append(-1)
+        
+        if macd_analysis['status'] == 'חיובי': trend_signals.append(1)
+        elif macd_analysis['status'] == 'שלילי': trend_signals.append(-1)
+        
+        overall_trend = 'עולה חזק' if sum(trend_signals) >= 2 else 'יורד חזק' if sum(trend_signals) <= -2 else 'צדדי'
         
         return {
-            'price': float(latest['Close']),
-            'sma_20': float(latest['SMA_20']) if pd.notna(latest['SMA_20']) else None,
-            'sma_50': float(latest['SMA_50']) if pd.notna(latest['SMA_50']) else None,
-            'ema_12': float(latest['EMA_12']) if pd.notna(latest['EMA_12']) else None,
-            'ema_26': float(latest['EMA_26']) if pd.notna(latest['EMA_26']) else None,
-            'rsi': float(latest['RSI']) if pd.notna(latest['RSI']) else None,
-            'macd': float(latest['MACD']) if pd.notna(latest['MACD']) else None,
-            'macd_signal': float(latest['MACD_signal']) if pd.notna(latest['MACD_signal']) else None,
-            'bb_upper': float(latest['BB_upper']) if pd.notna(latest['BB_upper']) else None,
-            'bb_lower': float(latest['BB_lower']) if pd.notna(latest['BB_lower']) else None,
-            'volume_vs_avg': float(latest['Volume'] / latest['Volume_SMA']) if pd.notna(latest['Volume_SMA']) else None,
-            'support_level': float(recent_low),
-            'resistance_level': float(recent_high),
-            'price_change_percent': float((latest['Close'] - data['Close'].iloc[-2]) / data['Close'].iloc[-2] * 100) if len(data) > 1 else 0
+            'price': current_price,
+            'price_change_percent': float((latest['Close'] - data['Close'].iloc[-2]) / data['Close'].iloc[-2] * 100) if len(data) > 1 else 0,
+            'overall_trend': overall_trend,
+            'ema_analysis': ema_analysis,
+            'rsi_analysis': rsi_analysis,
+            'macd_analysis': macd_analysis,
+            'bollinger_analysis': bb_analysis,
+            'volume_analysis': volume_analysis,
+            'support_resistance': support_resistance,
+            'trend_lines': trend_analysis,
+            'candlestick_patterns': candlestick_patterns,
+            'volatility': float(latest['ATR']) if pd.notna(latest['ATR']) else None,
+            'stochastic': {
+                'k': float(latest['STOCH_K']) if pd.notna(latest['STOCH_K']) else None,
+                'd': float(latest['STOCH_D']) if pd.notna(latest['STOCH_D']) else None,
+                'signal': 'קניות יתר' if pd.notna(latest['STOCH_K']) and latest['STOCH_K'] > 80 else 'מכירות יתר' if pd.notna(latest['STOCH_K']) and latest['STOCH_K'] < 20 else 'נייטרלי'
+            },
+            'williams_r': {
+                'value': float(latest['WILLR']) if pd.notna(latest['WILLR']) else None,
+                'signal': 'קניות יתר' if pd.notna(latest['WILLR']) and latest['WILLR'] > -20 else 'מכירות יתר' if pd.notna(latest['WILLR']) and latest['WILLR'] < -80 else 'נייטרלי'
+            }
         }
     except Exception as e:
         logging.error(f"Error calculating indicators: {e}")
