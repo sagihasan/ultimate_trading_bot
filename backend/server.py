@@ -311,9 +311,9 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
             order_type = "LIMIT" if abs(price - entry_price) / price > 0.005 else "MARKET"
             
         # Sell conditions  
-        elif rsi and rsi > 70 or (price > resistance * 1.02):
+        elif (rsi and rsi > 65) or (price > resistance * 0.99):
             signal_type = "SELL"
-            confidence = 0.65
+            confidence = calculate_signal_strength(technical_data, "SELL")
             entry_price = price
             stop_loss = resistance * 1.02
             take_profit = support * 1.02
