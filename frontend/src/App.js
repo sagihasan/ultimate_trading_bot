@@ -986,6 +986,199 @@ const TradingDashboard = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Sector Analysis Modal */}
+        {showSectorAnalysis && marketAnalysis && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" dir="rtl">
+            <Card className="max-w-6xl w-full mx-4 max-h-[90vh] overflow-hidden">
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <CardTitle className="text-xl text-slate-800">
+                    📊 ניתוח מקיף של כל הסקטורים והגאפים
+                  </CardTitle>
+                  <Button 
+                    onClick={() => setShowSectorAnalysis(false)}
+                    className="bg-red-500 hover:bg-red-600 text-white"
+                  >
+                    ✕
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="overflow-y-auto max-h-[70vh]">
+                
+                {/* Market Summary */}
+                <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border">
+                  <h3 className="text-lg font-bold text-slate-800 mb-2">📈 סיכום השוק הכללי</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600">{marketAnalysis.total_sectors_analyzed}</div>
+                      <div className="text-slate-600">סקטורים נותחו</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-green-600">{marketAnalysis.strong_sectors_count}</div>
+                      <div className="text-slate-600">סקטורים חזקים</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-red-600">{marketAnalysis.weak_sectors_count}</div>
+                      <div className="text-slate-600">סקטורים חלשים</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-orange-600">{marketAnalysis.total_gaps_detected}</div>
+                      <div className="text-slate-600">גאפים זוהו</div>
+                    </div>
+                  </div>
+                  <div className="mt-3 p-2 bg-white rounded text-center">
+                    <span className="font-semibold">מצב השוק הכללי: </span>
+                    <span className={`font-bold ${
+                      marketAnalysis.market_sentiment === 'חיובי' ? 'text-green-600' :
+                      marketAnalysis.market_sentiment === 'שלילי' ? 'text-red-600' : 'text-yellow-600'
+                    }`}>
+                      {marketAnalysis.market_sentiment}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Strong Sectors */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-bold text-green-700 mb-3">🚀 סקטורים חזקים</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {marketAnalysis.strong_sectors?.map((sector, index) => (
+                      <div key={index} className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex justify-between items-center mb-2">
+                          <h4 className="font-bold text-green-800">{sector.hebrew_name}</h4>
+                          <Badge className="bg-green-500 text-white text-xs">
+                            {sector.average_performance}%
+                          </Badge>
+                        </div>
+                        <div className="text-sm text-green-700">
+                          <div>מניות נותחו: {sector.analyzed_stocks}</div>
+                          <div>מניות חיוביות: {sector.positive_ratio}%</div>
+                          <div>תדירות גאפים: {sector.gap_frequency}%</div>
+                        </div>
+                        {sector.gaps_detected?.length > 0 && (
+                          <div className="mt-2 text-xs">
+                            <div className="font-semibold text-green-800">גאפים זוהו:</div>
+                            {sector.gaps_detected.slice(0, 2).map((gap, gapIndex) => (
+                              <div key={gapIndex} className={getGapStrengthColor(gap.gap_strength)}>
+                                {gap.symbol}: {gap.gap_analysis}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {marketAnalysis.strong_sectors?.length === 0 && (
+                      <div className="text-slate-500 italic">אין סקטורים חזקים כרגע</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* All Sectors Performance */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-bold text-slate-700 mb-3">📋 ביצועי כל הסקטורים</h3>
+                  <div className="space-y-2">
+                    {marketAnalysis.sector_analyses?.map((sector, index) => (
+                      <div key={index} className={`p-3 rounded-lg border ${getSectorStrengthColor(sector.sector_strength)}`}>
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <span className="font-bold">{sector.hebrew_name}</span>
+                            <span className="text-sm ml-2">({sector.stock_count} מניות)</span>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold">{sector.average_performance || 0}%</div>
+                            <div className="text-xs">{sector.sector_strength}</div>
+                          </div>
+                        </div>
+                        
+                        {/* Show top performing stocks */}
+                        {sector.performance_data && sector.performance_data.length > 0 && (
+                          <div className="mt-2 text-xs">
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                              {sector.performance_data.slice(0, 3).map((stock, stockIndex) => (
+                                <div key={stockIndex} className="bg-white bg-opacity-50 p-1 rounded">
+                                  <span className="font-semibold">{stock.symbol}:</span> {stock.change_percent}%
+                                  {stock.gap_info?.has_gap && (
+                                    <div className={`text-xs ${getGapStrengthColor(stock.gap_info.gap_strength)}`}>
+                                      {stock.gap_info.gap_analysis}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Weak Sectors */}
+                {marketAnalysis.weak_sectors?.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-bold text-red-700 mb-3">📉 סקטורים חלשים</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {marketAnalysis.weak_sectors.map((sector, index) => (
+                        <div key={index} className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                          <div className="flex justify-between items-center mb-2">
+                            <h4 className="font-bold text-red-800">{sector.hebrew_name}</h4>
+                            <Badge className="bg-red-500 text-white text-xs">
+                              {sector.average_performance}%
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-red-700">
+                            <div>מניות נותחו: {sector.analyzed_stocks}</div>
+                            <div>מניות חיוביות: {sector.positive_ratio}%</div>
+                            <div>תדירות גאפים: {sector.gap_frequency}%</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Subsector Information */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-bold text-slate-700 mb-3">🏢 תת-סקטורים זמינים</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {marketAnalysis.subsector_mapping && Object.entries(marketAnalysis.subsector_mapping).map(([sector, subsectors]) => (
+                      <div key={sector} className="p-3 bg-slate-50 border rounded-lg">
+                        <h4 className="font-bold text-slate-800 mb-2">{translate_sector_name(sector)}</h4>
+                        <div className="text-xs text-slate-600 space-y-1">
+                          {subsectors.slice(0, 4).map((subsector, subIndex) => (
+                            <div key={subIndex} className="bg-white px-2 py-1 rounded">
+                              {subsector}
+                            </div>
+                          ))}
+                          {subsectors.length > 4 && (
+                            <div className="text-slate-500 italic">+{subsectors.length - 4} עוד</div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="mt-6 flex gap-2 justify-center">
+                  <Button 
+                    onClick={loadMarketAnalysis}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={sectorAnalysisLoading}
+                  >
+                    {sectorAnalysisLoading ? 'מעדכן...' : 'עדכן ניתוח'}
+                  </Button>
+                  <Button 
+                    onClick={() => setShowSectorAnalysis(false)}
+                    className="bg-slate-600 hover:bg-slate-700 text-white"
+                  >
+                    סגור
+                  </Button>
+                </div>
+                
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );
