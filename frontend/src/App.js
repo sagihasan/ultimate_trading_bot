@@ -173,7 +173,7 @@ const TradingDashboard = () => {
                   </div>
                 ))}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-4">
+              <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-blue-50 rounded-lg border">
                   <p className="text-center text-slate-700">
                     <span className="font-semibold">מצב השוק:</span> {marketData.market_sentiment}
@@ -184,6 +184,20 @@ const TradingDashboard = () => {
                     <span className="font-semibold">רמת פחד:</span> {marketData.fear_greed_level}
                   </p>
                 </div>
+                {marketData.market_indices?.SPY?.pe_ratio && (
+                  <div className="p-4 bg-green-50 rounded-lg border">
+                    <p className="text-center text-slate-700">
+                      <span className="font-semibold">P/E של S&P:</span> {marketData.market_indices.SPY.pe_ratio}
+                    </p>
+                  </div>
+                )}
+                {marketData.market_analysis?.market_phase && (
+                  <div className="p-4 bg-orange-50 rounded-lg border">
+                    <p className="text-center text-slate-700">
+                      <span className="font-semibold">שלב שוק:</span> {marketData.market_analysis.market_phase}
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
