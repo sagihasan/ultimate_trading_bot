@@ -369,6 +369,33 @@ def calculate_signal_strength(technical_data: Dict, signal_type: str) -> float:
         logging.error(f"Error calculating signal strength: {e}")
         return 0.5
 
+def determine_order_type(signal_type: str, current_price: float, entry_price: float, volatility: float) -> str:
+    """Determine optimal order type based on market conditions"""
+    try:
+        price_diff_percent = abs(current_price - entry_price) / current_price * 100
+        
+        if signal_type == "BUY":
+            if price_diff_percent < 0.5 and volatility < 0.3:
+                return "MARKET"  # Execute immediately in low volatility
+            elif price_diff_percent < 1.0:
+                return "LIMIT"  # Better entry price
+            else:
+                return "STOP_LIMIT"  # Wait for breakout confirmation
+        
+        elif signal_type == "SELL":
+            if volatility > 0.5:
+                return "MARKET"  # Exit quickly in high volatility
+            elif price_diff_percent < 1.0:
+                return "LIMIT"  # Better exit price
+            else:
+                return "STOP_MARKET"  # Protect against further decline
+        
+        return "LIMIT"  # Default safe option
+        
+    except Exception as e:
+        logging.error(f"Error determining order type: {e}")
+        return "MARKET"
+
 def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str) -> TradingSignal:
     """Generate trading signal based on technical analysis"""
     try:
