@@ -28,6 +28,7 @@ const TradingDashboard = () => {
   useEffect(() => {
     loadMarketOverview();
     loadTradingSignals();
+    loadRecommendationsSummary();
   }, []);
 
   const loadMarketOverview = async () => {
