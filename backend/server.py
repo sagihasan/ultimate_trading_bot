@@ -289,10 +289,10 @@ def generate_trading_signal(symbol: str, technical_data: Dict, ai_analysis: str)
         confidence = 0.5
         order_type = "MARKET"
         
-        # Buy conditions
-        if rsi and rsi < 40 and macd and macd_signal and macd > macd_signal and price > support:
+        # Buy conditions - more aggressive for swing trading
+        if ((rsi and rsi < 45) or (macd and macd_signal and macd > macd_signal)) and price > support * 1.01:
             signal_type = "BUY"
-            confidence = 0.75
+            confidence = calculate_signal_strength(technical_data, "BUY")
             entry_price = price
             stop_loss = support * 0.98  # 2% below support
             take_profit = resistance * 0.98  # Near resistance
