@@ -476,7 +476,7 @@ def get_market_phase(market_data: Dict) -> str:
             return 'פאניקה'
         else:
             return 'שוק נייטרלי'
-    except:
+    except Exception:
         return 'לא ידוע'
 
 def analyze_financial_metrics(value: float, metric_type: str, sector: str = "") -> Dict[str, str]:
