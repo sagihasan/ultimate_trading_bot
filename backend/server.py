@@ -103,7 +103,10 @@ async def analyze_symbol(request: AnalyzeRequest):
         # 3. Get AI prediction
         ai_prediction = await ai_service.predict(symbol, asset_type, market_data, indicators)
         
-        # 4. Generate trading signal
+        # 4. Check news safety
+        news_check = await news_service.check_symbol_safety(symbol, asset_type)
+        
+        # 5. Generate trading signal
         signal_data = signal_service.generate_signal(
             symbol=symbol,
             asset_type=asset_type,
@@ -111,6 +114,9 @@ async def analyze_symbol(request: AnalyzeRequest):
             indicators=indicators,
             ai_prediction=ai_prediction
         )
+        
+        # Add news check to signal
+        signal_data['news_check'] = news_check
         
         # Create signal object
         signal = Signal(**signal_data)
