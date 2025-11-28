@@ -241,6 +241,30 @@ async def get_pine_script(symbol: str):
         logging.error(f"Error generating Pine Script: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.get("/economic-calendar")
+async def get_economic_calendar():
+    """
+    Get today's economic calendar events.
+    """
+    try:
+        events = await news_service.get_economic_calendar_today()
+        return {"events": events, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
+    except Exception as e:
+        logger.error(f"Error getting economic calendar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/news-check/{symbol}")
+async def check_news_safety(symbol: str, asset_type: str = "crypto"):
+    """
+    Check news safety for a specific symbol.
+    """
+    try:
+        safety_check = await news_service.check_symbol_safety(symbol.upper(), asset_type)
+        return safety_check
+    except Exception as e:
+        logger.error(f"Error checking news safety: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.post("/daily-best-signal")
 async def get_daily_best_signal():
     """
