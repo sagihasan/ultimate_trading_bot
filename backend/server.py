@@ -364,9 +364,10 @@ async def get_daily_best_signal():
             doc['is_daily_best'] = True
             await db.signals.insert_one(doc)
         
-        # Cache result for 1 hour
+        # Cache result for 24 hours (today's date)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         cache_doc = {
-            "date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H"),
+            "date": today,
             "crypto_signal": best_crypto.model_dump() if best_crypto else None,
             "stock_signal": best_stock.model_dump() if best_stock else None,
             "scanned_crypto": len(crypto_signals),
@@ -375,7 +376,7 @@ async def get_daily_best_signal():
             "cached_at": datetime.now(timezone.utc).isoformat()
         }
         await db.daily_best_signal.replace_one(
-            {"date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H")},
+            {"date": today},
             cache_doc,
             upsert=True
         )
@@ -385,7 +386,9 @@ async def get_daily_best_signal():
             "stock_signal": best_stock,
             "scanned_crypto": len(crypto_signals),
             "scanned_stocks": len(stock_signals),
-            "total_symbols": len(crypto_symbols) + len(stock_symbols)
+            "total_symbols": len(crypto_symbols) + len(stock_symbols),
+            "cached_at": datetime.now(timezone.utc).isoformat(),
+            "from_cache": False
         }
         
     except HTTPException:
