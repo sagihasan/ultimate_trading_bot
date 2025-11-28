@@ -151,8 +151,18 @@ const Dashboard = () => {
     }
   };
 
+  const loadEconomicCalendar = async () => {
+    try {
+      const response = await axios.get(`${API}/economic-calendar`);
+      setEconomicCalendar(response.data);
+    } catch (error) {
+      console.error('Error loading economic calendar:', error);
+    }
+  };
+
   React.useEffect(() => {
     loadWatchlist();
+    loadEconomicCalendar();
   }, []);
 
   return (
