@@ -39,6 +39,9 @@ class SignalGeneratorService:
             # Determine order type
             order_type = self._determine_order_type(direction, current_price, indicators)
             
+            # Calculate time in trade
+            time_in_trade = self._calculate_time_in_trade(indicators, direction)
+            
             return {
                 'symbol': symbol,
                 'asset_type': asset_type,
@@ -50,7 +53,8 @@ class SignalGeneratorService:
                 'order_type': order_type,
                 'confidence': confidence,
                 'indicators': indicators,
-                'ai_prediction': ai_prediction
+                'ai_prediction': ai_prediction,
+                'time_in_trade': time_in_trade
             }
             
         except Exception as e:
