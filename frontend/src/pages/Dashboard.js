@@ -12,6 +12,7 @@ import SignalCard from '@/components/SignalCard';
 import TechnicalIndicators from '@/components/TechnicalIndicators';
 import WatchlistCard from '@/components/WatchlistCard';
 import PineScriptModal from '@/components/PineScriptModal';
+import EconomicCalendar from '@/components/EconomicCalendar';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
