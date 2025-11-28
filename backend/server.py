@@ -56,6 +56,7 @@ class Signal(BaseModel):
     confidence: float
     indicators: Dict[str, Any]
     ai_prediction: str
+    is_daily_best: Optional[bool] = False
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class WatchlistItem(BaseModel):
