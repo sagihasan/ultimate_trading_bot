@@ -90,15 +90,32 @@ const SignalCard = ({ signal, onGeneratePineScript }) => {
               </div>
               
               {signal.take_profit_2 && (
-                <div className="flex items-center justify-between p-4 rounded-xl bg-green-500/10 border border-green-500/30">
-                  <div className="flex items-center gap-2">
-                    <Target className="w-5 h-5 text-green-400" />
-                    <span className="text-slate-400">Take Profit 1:3</span>
+                <>
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-green-500/10 border border-green-500/30">
+                    <div className="flex items-center gap-2">
+                      <Target className="w-5 h-5 text-green-400" />
+                      <span className="text-slate-400">Take Profit 1:3</span>
+                    </div>
+                    <span className="text-xl font-bold mono text-green-400" data-testid="take-profit-2">
+                      ${signal.take_profit_2.toLocaleString()}
+                    </span>
                   </div>
-                  <span className="text-xl font-bold mono text-green-400" data-testid="take-profit-2">
-                    ${signal.take_profit_2.toLocaleString()}
-                  </span>
-                </div>
+                  
+                  {/* Potential Message */}
+                  {signal.confidence >= 0.6 && (
+                    <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/30" data-testid="hold-potential-message">
+                      <div className="flex items-center gap-3">
+                        <div className="text-2xl">💎</div>
+                        <div>
+                          <div className="font-bold text-cyan-400 text-lg">יש פוטנציאל להחזיק עוד!</div>
+                          <div className="text-sm text-slate-400 mt-1">
+                            עם רמת ביטחון של {(signal.confidence * 100).toFixed(0)}%, שקול להחזיק חלק מהפוזיציה עד TP2 (1:3) ב-${signal.take_profit_2.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
             
