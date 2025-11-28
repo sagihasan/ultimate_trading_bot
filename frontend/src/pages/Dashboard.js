@@ -285,6 +285,9 @@ const Dashboard = () => {
             <TabsTrigger value="analysis" className="data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-400">
               ניתוח
             </TabsTrigger>
+            <TabsTrigger value="calendar" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400">
+              📅 לוח כלכלי
+            </TabsTrigger>
             <TabsTrigger value="watchlist" className="data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-400">
               רשימת מעקב ({watchlist.length})
             </TabsTrigger>
