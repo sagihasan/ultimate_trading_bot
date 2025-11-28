@@ -316,12 +316,14 @@ async def get_daily_best_signal():
             (abs(s['take_profit_2'] - s['entry_price']) / abs(s['entry_price'] - s['stop_loss']) * 10 if s.get('take_profit_2') else 0)  # Risk/Reward weight
         ))
         
-        # Create Signal object
+        # Create Signal object and mark as daily best
+        best_signal['is_daily_best'] = True
         signal = Signal(**best_signal)
         
         # Save to database
         doc = signal.model_dump()
         doc['timestamp'] = doc['timestamp'].isoformat()
+        doc['is_daily_best'] = True
         await db.signals.insert_one(doc)
         
         # Cache result for 1 hour
