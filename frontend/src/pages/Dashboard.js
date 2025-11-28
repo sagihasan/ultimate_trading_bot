@@ -178,27 +178,34 @@ const Dashboard = () => {
               <div className="flex items-center gap-4">
                 <div className="text-4xl">🏆</div>
                 <div>
-                  <h3 className="text-2xl font-bold text-yellow-400">אות היום - סריקת שוק מלאה</h3>
-                  <p className="text-slate-400 mt-1">🪙 TOP 100 קריפטו + 📈 TOP 100 מניות = 200 סימבולים!</p>
+                  <h3 className="text-2xl font-bold text-yellow-400">אות היום - סריקה יומית אוטומטית</h3>
+                  <p className="text-slate-400 mt-1">🪙 TOP 25 קריפטו + 📈 TOP 25 מניות = 50 הסימבולים הכי חזקים!</p>
+                  {dailyBestSignal?.cached_at && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      ⏰ סריקה אחרונה: {new Date(dailyBestSignal.cached_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  )}
                 </div>
               </div>
-              <Button
-                data-testid="scan-market-button"
-                onClick={scanDailyBestSignal}
-                disabled={scanningMarket}
-                className="h-14 px-8 bg-gradient-to-r from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-black font-bold text-lg"
-              >
-                {scanningMarket ? (
-                  <div className="flex items-center gap-2">
-                    <div className="animate-pulse">סורק...</div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-6 h-6" />
-                    מצא לי עסקה!
-                  </div>
-                )}
-              </Button>
+              <div className="flex gap-3">
+                <Button
+                  data-testid="scan-market-button"
+                  onClick={() => scanDailyBestSignal(false)}
+                  disabled={scanningMarket}
+                  className="h-14 px-8 bg-gradient-to-r from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-black font-bold text-lg"
+                >
+                  {scanningMarket ? (
+                    <div className="flex items-center gap-2">
+                      <div className="animate-pulse">סורק...</div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="w-6 h-6" />
+                      מצא לי עסקה!
+                    </div>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
 
