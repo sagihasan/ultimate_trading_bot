@@ -71,7 +71,8 @@ class MarketDataService:
     
     async def _get_crypto_data(self, symbol: str) -> Optional[Dict[str, Any]]:
         """
-        Get crypto data using yfinance (works globally without geo-restrictions).
+        Get intraday crypto data using yfinance (for day trading).
+        Uses 15-minute intervals over the last 7 days.
         """
         try:
             # yfinance uses -USD suffix for crypto
@@ -86,8 +87,12 @@ class MarketDataService:
             if not current_price:
                 return None
             
-            # Get historical data (60 days)
-            hist = ticker.history(period='60d')
+            # Get intraday data (7 days, 15-minute intervals)
+            hist = ticker.history(period='7d', interval='15m')
+            
+            if hist.empty:
+                # Fallback to hourly if 15m not available
+                hist = ticker.history(period='7d', interval='1h')
             
             if hist.empty:
                 return None
@@ -102,7 +107,8 @@ class MarketDataService:
                     'low': hist['Low'].tolist(),
                     'volume': hist['Volume'].tolist()
                 },
-                'volume_24h': float(hist['Volume'].iloc[-1]) if len(hist) > 0 else 0
+                'volume_24h': float(hist['Volume'].iloc[-1]) if len(hist) > 0 else 0,
+                'timeframe': '15m'
             }
         except Exception as e:
             logger.error(f"Error fetching crypto data: {str(e)}")
