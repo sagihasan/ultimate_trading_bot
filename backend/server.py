@@ -79,6 +79,33 @@ class WatchlistAdd(BaseModel):
     symbol: str
     asset_type: str
 
+class RiskCalculation(BaseModel):
+    account_size: float
+    risk_percentage: float = 2.0
+    entry_price: float
+    stop_loss: float
+    leverage: float = 1.0
+
+class TradeJournalEntry(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    symbol: str
+    asset_type: str
+    direction: str
+    entry_price: float
+    stop_loss: float
+    take_profit_1: float
+    take_profit_2: Optional[float] = None
+    position_size: float
+    entry_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    exit_date: Optional[datetime] = None
+    exit_price: Optional[float] = None
+    result: Optional[str] = None  # 'WIN', 'LOSS', 'NEUTRAL', 'OPEN'
+    profit_loss: Optional[float] = None
+    notes: Optional[str] = None
+    is_paper_trade: bool = True  # Default to paper trading
+
 # Routes
 @api_router.get("/")
 async def root():
