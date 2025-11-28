@@ -254,51 +254,25 @@ async def get_daily_best_signal():
         if cached:
             return cached
         
-        # TOP 100 CRYPTO - Full market coverage
+        # TOP 25 CRYPTO - Most popular and liquid
         crypto_symbols = [
-            # Top 20
             "BTC", "ETH", "BNB", "SOL", "XRP", "ADA", "DOGE", "AVAX", "DOT", "MATIC",
-            "SHIB", "UNI", "LINK", "LTC", "ATOM", "ETC", "XLM", "ALGO", "VET", "FIL",
-            # 21-40
-            "APT", "ARB", "NEAR", "ICP", "STX", "INJ", "IMX", "RUNE", "GRT", "SAND",
-            "MANA", "AXS", "FTM", "AAVE", "MKR", "SNX", "CRV", "LDO", "RPL", "COMP",
-            # 41-60
-            "ENJ", "BAT", "ZRX", "1INCH", "SUSHI", "YFI", "BAL", "ANKR", "SKL", "STORJ",
-            "OCEAN", "BAND", "REN", "KNC", "ZIL", "ICX", "QTUM", "ONT", "ZEC", "DASH",
-            # 61-80
-            "XTZ", "EOS", "NEO", "WAVES", "HBAR", "EGLD", "FLR", "KAVA", "CELO", "ZEN",
-            "RVN", "DGB", "SC", "LSK", "STEEM", "ARDR", "KMD", "DCR", "XEM", "STRAT",
-            # 81-100
-            "POLY", "CTSI", "OMG", "NMR", "REP", "MLN", "GNO", "ANT", "LOOM", "CELR",
-            "DENT", "IOTX", "REQ", "POWR", "MTL", "RLC", "FUN", "EDG", "WABI", "PERL"
+            "SHIB", "UNI", "LINK", "LTC", "ATOM", "APT", "ARB", "NEAR", "ICP", "STX",
+            "INJ", "FTM", "AAVE", "MKR", "GRT"
         ]
         
-        # TOP 100 STOCKS - Full market coverage
+        # TOP 25 STOCKS - Most traded and liquid
         stock_symbols = [
-            # Tech Giants & FAANG
+            # Tech Giants
             "AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA", "TSLA", "NFLX",
             # Mega Cap Tech
-            "AVGO", "ORCL", "ADBE", "CRM", "INTC", "AMD", "QCOM", "TXN", "CSCO",
-            # Cloud & Software
-            "NOW", "SNOW", "PLTR", "DDOG", "ZS", "CRWD", "NET", "MDB", "WDAY", "TEAM",
-            # Semiconductors
-            "ASML", "TSM", "AMAT", "LRCX", "KLAC", "MRVL", "MU", "NXPI", "ADI",
+            "AVGO", "ORCL", "ADBE", "CRM", "INTC", "AMD",
             # Finance
-            "JPM", "BAC", "WFC", "GS", "MS", "C", "BLK", "SCHW", "AXP", "USB",
-            # Healthcare
-            "UNH", "JNJ", "LLY", "ABBV", "MRK", "PFE", "TMO", "ABT", "DHR", "BMY",
-            # Consumer
-            "WMT", "COST", "HD", "MCD", "NKE", "SBUX", "TGT", "LOW", "DG", "TJX",
-            # Industrials
-            "BA", "CAT", "HON", "UPS", "LMT", "RTX", "GE", "DE", "MMM", "EMR",
-            # Energy
-            "XOM", "CVX", "COP", "SLB", "EOG", "MPC", "PSX", "VLO", "OXY", "HAL",
-            # Communication
-            "DIS", "CMCSA", "T", "VZ", "TMUS", "CHTR",
-            # Payment
-            "V", "MA", "PYPL", "SQ", "COIN",
+            "JPM", "BAC", "V", "MA",
+            # Consumer & Healthcare
+            "WMT", "COST", "UNH", "JNJ",
             # Other
-            "KO", "PEP", "PG", "IBM", "BKNG"
+            "DIS", "KO", "PEP"
         ]
         
         all_signals = []
