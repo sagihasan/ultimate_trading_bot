@@ -1,0 +1,56 @@
+{
+  "timestamp": "2025-11-28T16:06:57.391161",
+  "total_tests": 8,
+  "passed_tests": 6,
+  "success_rate": 0.75,
+  "results": [
+    {
+      "test": "API Health Check",
+      "success": true,
+      "details": "Status: 200, Message: Trading Forecast API",
+      "timestamp": "2025-11-28T16:06:52.875271"
+    },
+    {
+      "test": "Analyze BTC (Crypto)",
+      "success": false,
+      "details": "Status: 500, Error: {\"detail\":\"404: Symbol not found or data unavailable\"}",
+      "timestamp": "2025-11-28T16:06:53.056889"
+    },
+    {
+      "test": "Analyze AAPL (Stock)",
+      "success": true,
+      "details": "Direction: LONG, Entry: $276.81",
+      "timestamp": "2025-11-28T16:06:57.111460"
+    },
+    {
+      "test": "Add to Watchlist",
+      "success": true,
+      "details": "Added ETH (crypto)",
+      "timestamp": "2025-11-28T16:06:57.203039"
+    },
+    {
+      "test": "Get Watchlist",
+      "success": true,
+      "details": "Retrieved 1 items",
+      "timestamp": "2025-11-28T16:06:57.278908"
+    },
+    {
+      "test": "Remove from Watchlist",
+      "success": true,
+      "details": "Successfully removed ETH",
+      "timestamp": "2025-11-28T16:06:57.317302"
+    },
+    {
+      "test": "Get Signals",
+      "success": true,
+      "details": "Retrieved 0 signals",
+      "timestamp": "2025-11-28T16:06:57.354182"
+    },
+    {
+      "test": "Pine Script Generation",
+      "success": false,
+      "details": "Status: 404, Error: {\"detail\":\"No signals found for this symbol\"}",
+      "timestamp": "2025-11-28T16:06:57.390284"
+    }
+  ]
+}
