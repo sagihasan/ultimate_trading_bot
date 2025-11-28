@@ -1,0 +1,158 @@
+import React from 'react';
+import { TrendingUp, TrendingDown, Circle, DollarSign, Target, ShieldAlert, FileCode } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+
+const SignalCard = ({ signal, onGeneratePineScript }) => {
+  const isLong = signal.direction === 'LONG';
+  const isShort = signal.direction === 'SHORT';
+  const isNeutral = signal.direction === 'NEUTRAL';
+  
+  const confidencePercent = (signal.confidence * 100).toFixed(0);
+  
+  const getConfidenceColor = () => {
+    if (signal.confidence >= 0.7) return 'text-green-400';
+    if (signal.confidence >= 0.5) return 'text-yellow-400';
+    return 'text-red-400';
+  };
+
+  return (
+    <Card className="glass border-slate-700/50 card-hover" data-testid="signal-card">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`p-3 rounded-xl ${
+              isLong ? 'bg-green-500/20' : 
+              isShort ? 'bg-red-500/20' : 
+              'bg-slate-500/20'
+            }`}>
+              {isLong && <TrendingUp className="w-6 h-6 text-green-400" />}
+              {isShort && <TrendingDown className="w-6 h-6 text-red-400" />}
+              {isNeutral && <Circle className="w-6 h-6 text-slate-400" />}
+            </div>
+            <div>
+              <CardTitle className="text-2xl" data-testid="signal-symbol">
+                {signal.symbol}
+              </CardTitle>
+              <CardDescription data-testid="signal-asset-type">
+                {signal.asset_type === 'crypto' ? 'קריפטו' : 'מניה'}
+              </CardDescription>
+            </div>
+          </div>
+          <Badge 
+            data-testid="signal-direction-badge"
+            className={`text-lg px-4 py-2 ${
+              isLong ? 'bg-green-500/20 text-green-400 border-green-500/30' :
+              isShort ? 'bg-red-500/20 text-red-400 border-red-500/30' :
+              'bg-slate-500/20 text-slate-400 border-slate-500/30'
+            }`}
+          >
+            {isLong ? 'LONG 🚀' : isShort ? 'SHORT 📉' : 'NEUTRAL'}
+          </Badge>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="space-y-6">
+        {!isNeutral ? (
+          <>
+            {/* Entry & Prices */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-blue-400" />
+                  <span className="text-slate-400">מחיר כניסה</span>
+                </div>
+                <span className="text-xl font-bold mono text-white" data-testid="entry-price">
+                  ${signal.entry_price.toLocaleString()}
+                </span>
+              </div>
+              
+              <div className="flex items-center justify-between p-4 rounded-xl bg-red-500/10 border border-red-500/30">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-red-400" />
+                  <span className="text-slate-400">Stop Loss</span>
+                </div>
+                <span className="text-xl font-bold mono text-red-400" data-testid="stop-loss">
+                  ${signal.stop_loss.toLocaleString()}
+                </span>
+              </div>
+              
+              <div className="flex items-center justify-between p-4 rounded-xl bg-green-500/10 border border-green-500/30">
+                <div className="flex items-center gap-2">
+                  <Target className="w-5 h-5 text-green-400" />
+                  <span className="text-slate-400">Take Profit 1:2</span>
+                </div>
+                <span className="text-xl font-bold mono text-green-400" data-testid="take-profit-1">
+                  ${signal.take_profit_1.toLocaleString()}
+                </span>
+              </div>
+              
+              {signal.take_profit_2 && (
+                <div className="flex items-center justify-between p-4 rounded-xl bg-green-500/10 border border-green-500/30">
+                  <div className="flex items-center gap-2">
+                    <Target className="w-5 h-5 text-green-400" />
+                    <span className="text-slate-400">Take Profit 1:3</span>
+                  </div>
+                  <span className="text-xl font-bold mono text-green-400" data-testid="take-profit-2">
+                    ${signal.take_profit_2.toLocaleString()}
+                  </span>
+                </div>
+              )}
+            </div>
+            
+            <Separator className="bg-slate-700/50" />
+            
+            {/* Order Type & Confidence */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-4 rounded-xl bg-slate-800/30 border border-slate-700/50">
+                <div className="text-slate-400 text-sm mb-1">סוג פקודה</div>
+                <div className="text-lg font-bold text-cyan-400" data-testid="order-type">
+                  {signal.order_type}
+                </div>
+              </div>
+              <div className="text-center p-4 rounded-xl bg-slate-800/30 border border-slate-700/50">
+                <div className="text-slate-400 text-sm mb-1">רמת ביטחון</div>
+                <div className={`text-lg font-bold ${getConfidenceColor()}`} data-testid="confidence">
+                  {confidencePercent}%
+                </div>
+              </div>
+            </div>
+            
+            {/* AI Prediction */}
+            <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30">
+              <div className="text-sm font-semibold text-purple-400 mb-2">חיזוי AI</div>
+              <pre className="text-sm text-slate-300 whitespace-pre-wrap font-mono" data-testid="ai-prediction">
+                {signal.ai_prediction}
+              </pre>
+            </div>
+            
+            {/* Pine Script Button */}
+            <Button
+              data-testid="generate-pine-script-button"
+              onClick={onGeneratePineScript}
+              className="w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700"
+            >
+              <FileCode className="w-5 h-5 ml-2" />
+              ייצא Pine Script ל-TradingView
+            </Button>
+          </>
+        ) : (
+          <div className="text-center py-8">
+            <Circle className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-slate-300 mb-2">אין אות מסחר</h3>
+            <p className="text-slate-400" data-testid="neutral-message">התנאים הנוכחיים אינם אידיאליים למסחר</p>
+            <div className="mt-6 p-4 rounded-xl bg-slate-800/30 border border-slate-700/50">
+              <pre className="text-sm text-slate-300 whitespace-pre-wrap font-mono">
+                {signal.ai_prediction}
+              </pre>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default SignalCard;
