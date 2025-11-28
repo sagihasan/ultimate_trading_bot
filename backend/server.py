@@ -325,6 +325,14 @@ async def get_daily_best_signal():
         
         async def analyze_symbol(symbol, asset_type):
             try:
+                # Check news safety first
+                news_check = await news_service.check_symbol_safety(symbol, asset_type)
+                
+                # Skip symbols with DANGER level (earnings, dramatic news)
+                if news_check['safety_level'] == 'DANGER':
+                    logger.info(f"Skipping {symbol} due to news safety: {news_check.get('warnings')}")
+                    return None
+                
                 market_data = await market_service.get_market_data(symbol, asset_type)
                 if not market_data:
                     return None
@@ -340,7 +348,10 @@ async def get_daily_best_signal():
                     ai_prediction=ai_prediction
                 )
                 
-                # Only return non-neutral signals
+                # Add news check
+                signal_data['news_check'] = news_check
+                
+                # Only return non-neutral signals with safe/caution level
                 if signal_data['direction'] != 'NEUTRAL':
                     return signal_data
                 return None
