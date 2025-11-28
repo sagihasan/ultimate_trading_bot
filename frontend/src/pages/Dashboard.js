@@ -369,6 +369,11 @@ const Dashboard = () => {
             <EconomicCalendar events={economicCalendar?.events} />
           </TabsContent>
 
+          {/* Education Tab */}
+          <TabsContent value="education" className="animate-fadeIn">
+            <EducationCenter />
+          </TabsContent>
+
           {/* Watchlist Tab */}
           <TabsContent value="watchlist" className="animate-fadeIn">
             {watchlist.length > 0 ? (
