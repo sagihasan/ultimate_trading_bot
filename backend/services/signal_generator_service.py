@@ -168,6 +168,45 @@ class SignalGeneratorService:
         # Default to LIMIT
         return 'LIMIT'
     
+    def _calculate_time_in_trade(self, indicators: Dict[str, Any], direction: str) -> str:
+        """
+        Calculate recommended time to hold position based on indicators.
+        Returns string like "2-4 שעות" or "4-6 שעות"
+        """
+        rsi = indicators['rsi']
+        macd_histogram = indicators['macd']['histogram']
+        volume_ratio = indicators['volume']['ratio']
+        
+        # Base time calculation
+        base_hours = 3
+        
+        # RSI factor - extreme values need more time
+        if (direction == 'LONG' and rsi < 35) or (direction == 'SHORT' and rsi > 65):
+            base_hours += 2  # Strong setup, hold longer
+        elif (direction == 'LONG' and rsi > 45) or (direction == 'SHORT' and rsi < 55):
+            base_hours -= 1  # Weaker setup, exit faster
+        
+        # MACD factor - strong momentum
+        if abs(macd_histogram) > 500:  # Strong momentum
+            base_hours += 1
+        elif abs(macd_histogram) < 100:  # Weak momentum
+            base_hours -= 1
+        
+        # Volume factor
+        if volume_ratio > 1.5:  # High volume
+            base_hours -= 1  # Quick move expected
+        elif volume_ratio < 0.8:  # Low volume
+            base_hours += 1  # Slower move expected
+        
+        # Ensure minimum 1 hour
+        base_hours = max(1, base_hours)
+        
+        # Create range
+        min_hours = base_hours
+        max_hours = base_hours + 2
+        
+        return f"{min_hours}-{max_hours} שעות"
+    
     def _neutral_signal(self, symbol: str, asset_type: str, current_price: float,
                        indicators: Dict[str, Any], ai_prediction: str) -> Dict[str, Any]:
         """
@@ -184,5 +223,6 @@ class SignalGeneratorService:
             'order_type': 'NONE',
             'confidence': 0.0,
             'indicators': indicators,
-            'ai_prediction': ai_prediction
+            'ai_prediction': ai_prediction,
+            'time_in_trade': None
         }
