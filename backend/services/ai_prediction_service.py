@@ -38,7 +38,7 @@ class AIPredictionService:
             
             # Create prediction prompt
             prompt = f"""
-Analyze {symbol} ({asset_type}) for trading opportunity:
+Analyze {symbol} ({asset_type}) for DAY TRADING opportunity (15-minute timeframe):
 
 Current Price: ${current_price}
 
@@ -55,6 +55,7 @@ Provide:
 2. Confidence Level (1-10)
 3. Key Reasons (2-3 bullet points)
 4. Risk Level (LOW/MEDIUM/HIGH)
+5. HOLD POTENTIAL: If confidence >= 7, add "HOLD POTENTIAL: YES - Consider holding part of position for 1:3 target"
 
 Format your response as:
 DIRECTION: [LONG/SHORT]
@@ -63,6 +64,7 @@ REASONS:
 - [reason 1]
 - [reason 2]
 RISK: [LOW/MEDIUM/HIGH]
+HOLD POTENTIAL: [YES/NO - with note if yes]
 """
             
             # Get AI prediction
