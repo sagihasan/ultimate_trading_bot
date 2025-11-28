@@ -24,7 +24,10 @@ class PineScriptGenerator:
             bb_std = 2
             
             pine_script = f'''//@version=5
-strategy("{symbol} - AI Trading Strategy", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("{symbol} - Day Trading Strategy (15m)", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+
+// ⏰ TIMEFRAME: 15 MINUTES (INTRADAY/DAY TRADING)
+// This strategy is optimized for day trading with 15-minute candles
 
 // ============================================
 // TECHNICAL INDICATORS
