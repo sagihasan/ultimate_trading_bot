@@ -236,6 +236,116 @@ async def get_pine_script(symbol: str):
         logging.error(f"Error generating Pine Script: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.post("/daily-best-signal")
+async def get_daily_best_signal():
+    """
+    Scan the entire market and return the best trading signal of the day.
+    Scans TOP 50 symbols (20 crypto + 30 stocks).
+    """
+    try:
+        # Check if we have a cached result from the last hour
+        cached = await db.daily_best_signal.find_one(
+            {"date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H")},
+            {"_id": 0}
+        )
+        
+        if cached:
+            return cached
+        
+        # Top symbols to scan
+        crypto_symbols = [
+            "BTC", "ETH", "BNB", "SOL", "XRP", "ADA", "DOGE", "AVAX", 
+            "DOT", "MATIC", "SHIB", "UNI", "LINK", "LTC", "ATOM",
+            "ETC", "XLM", "ALGO", "VET", "FIL"
+        ]
+        
+        stock_symbols = [
+            "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "TSLA", "META",
+            "JPM", "V", "WMT", "MA", "PG", "HD", "DIS", "NFLX",
+            "KO", "PEP", "COST", "AVGO", "CSCO", "ADBE", "INTC",
+            "AMD", "CRM", "ORCL", "IBM", "QCOM", "TXN", "HON", "BA"
+        ]
+        
+        all_signals = []
+        
+        # Scan all symbols
+        import asyncio
+        
+        async def analyze_symbol(symbol, asset_type):
+            try:
+                market_data = await market_service.get_market_data(symbol, asset_type)
+                if not market_data:
+                    return None
+                
+                indicators = technical_service.calculate_indicators(market_data)
+                ai_prediction = await ai_service.predict(symbol, asset_type, market_data, indicators)
+                
+                signal_data = signal_service.generate_signal(
+                    symbol=symbol,
+                    asset_type=asset_type,
+                    current_price=market_data['current_price'],
+                    indicators=indicators,
+                    ai_prediction=ai_prediction
+                )
+                
+                # Only return non-neutral signals
+                if signal_data['direction'] != 'NEUTRAL':
+                    return signal_data
+                return None
+            except Exception as e:
+                logger.error(f"Error analyzing {symbol}: {str(e)}")
+                return None
+        
+        # Analyze crypto
+        crypto_tasks = [analyze_symbol(sym, "crypto") for sym in crypto_symbols]
+        crypto_results = await asyncio.gather(*crypto_tasks)
+        all_signals.extend([s for s in crypto_results if s])
+        
+        # Analyze stocks
+        stock_tasks = [analyze_symbol(sym, "stock") for sym in stock_symbols]
+        stock_results = await asyncio.gather(*stock_tasks)
+        all_signals.extend([s for s in stock_results if s])
+        
+        if not all_signals:
+            raise HTTPException(status_code=404, detail="No quality signals found today")
+        
+        # Find the best signal
+        # Criteria: Highest confidence with best risk/reward ratio
+        best_signal = max(all_signals, key=lambda s: (
+            s['confidence'] * 100 +  # Confidence weight
+            (abs(s['take_profit_2'] - s['entry_price']) / abs(s['entry_price'] - s['stop_loss']) * 10 if s.get('take_profit_2') else 0)  # Risk/Reward weight
+        ))
+        
+        # Create Signal object
+        signal = Signal(**best_signal)
+        
+        # Save to database
+        doc = signal.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.signals.insert_one(doc)
+        
+        # Cache result for 1 hour
+        cache_doc = {
+            "date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H"),
+            "signal": doc,
+            "scanned_symbols": len(all_signals),
+            "total_symbols": len(crypto_symbols) + len(stock_symbols),
+            "cached_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.daily_best_signal.insert_one(cache_doc)
+        
+        return {
+            "signal": signal,
+            "scanned_symbols": len(all_signals),
+            "total_symbols": len(crypto_symbols) + len(stock_symbols)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error finding best signal: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include router
 app.include_router(api_router)
 
