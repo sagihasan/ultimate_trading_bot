@@ -32,10 +32,17 @@ const SignalCard = ({ signal, onGeneratePineScript }) => {
               {isShort && <TrendingDown className="w-6 h-6 text-red-400" />}
               {isNeutral && <Circle className="w-6 h-6 text-slate-400" />}
             </div>
-            <div>
-              <CardTitle className="text-2xl" data-testid="signal-symbol">
-                {signal.symbol}
-              </CardTitle>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-2xl" data-testid="signal-symbol">
+                  {signal.symbol}
+                </CardTitle>
+                {signal.is_daily_best && (
+                  <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50 text-sm">
+                    🏆 אות היום
+                  </Badge>
+                )}
+              </div>
               <CardDescription data-testid="signal-asset-type">
                 {signal.asset_type === 'crypto' ? 'קריפטו' : 'מניה'}
               </CardDescription>
