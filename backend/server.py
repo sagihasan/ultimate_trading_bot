@@ -38,6 +38,7 @@ ai_service = AIPredictionService()
 signal_service = SignalGeneratorService()
 pine_service = PineScriptGenerator()
 news_service = NewsService()
+risk_calculator = RiskCalculatorService()
 
 # Models
 class AnalyzeRequest(BaseModel):
