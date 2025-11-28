@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,16 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
 
+# Import services
+from services.market_data_service import MarketDataService
+from services.technical_analysis_service import TechnicalAnalysisService
+from services.ai_prediction_service import AIPredictionService
+from services.signal_generator_service import SignalGeneratorService
+from services.pine_script_generator import PineScriptGenerator
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +25,218 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="Trading Forecast API")
 api_router = APIRouter(prefix="/api")
 
+# Initialize services
+market_service = MarketDataService()
+technical_service = TechnicalAnalysisService()
+ai_service = AIPredictionService()
+signal_service = SignalGeneratorService()
+pine_service = PineScriptGenerator()
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# Models
+class AnalyzeRequest(BaseModel):
+    symbol: str
+    asset_type: str  # 'stock' or 'crypto'
+
+class Signal(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
+    symbol: str
+    asset_type: str
+    direction: str  # 'LONG' or 'SHORT'
+    entry_price: float
+    stop_loss: float
+    take_profit_1: float  # 1:2 ratio
+    take_profit_2: Optional[float] = None  # 1:3 ratio
+    order_type: str  # 'MARKET', 'LIMIT', 'STOP', 'STOP_LIMIT'
+    confidence: float
+    indicators: Dict[str, Any]
+    ai_prediction: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class WatchlistItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    symbol: str
+    asset_type: str
+    last_price: Optional[float] = None
+    last_signal: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
+class WatchlistAdd(BaseModel):
+    symbol: str
+    asset_type: str
+
+# Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Trading Forecast API", "status": "active"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.post("/analyze", response_model=Signal)
+async def analyze_symbol(request: AnalyzeRequest):
+    """
+    Analyze a symbol with technical indicators and AI prediction.
+    Returns a complete trading signal.
+    """
+    try:
+        symbol = request.symbol.upper()
+        asset_type = request.asset_type.lower()
+        
+        # 1. Get market data
+        market_data = await market_service.get_market_data(symbol, asset_type)
+        if not market_data:
+            raise HTTPException(status_code=404, detail="Symbol not found or data unavailable")
+        
+        # 2. Calculate technical indicators
+        indicators = technical_service.calculate_indicators(market_data)
+        
+        # 3. Get AI prediction
+        ai_prediction = await ai_service.predict(symbol, asset_type, market_data, indicators)
+        
+        # 4. Generate trading signal
+        signal_data = signal_service.generate_signal(
+            symbol=symbol,
+            asset_type=asset_type,
+            current_price=market_data['current_price'],
+            indicators=indicators,
+            ai_prediction=ai_prediction
+        )
+        
+        # Create signal object
+        signal = Signal(**signal_data)
+        
+        # Save to database
+        doc = signal.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.signals.insert_one(doc)
+        
+        return signal
+        
+    except Exception as e:
+        logging.error(f"Error analyzing symbol: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/signals/{symbol}", response_model=List[Signal])
+async def get_signals(symbol: str, limit: int = 10):
+    """
+    Get historical signals for a symbol.
+    """
+    try:
+        signals = await db.signals.find(
+            {"symbol": symbol.upper()}, 
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        # Convert ISO strings back to datetime
+        for sig in signals:
+            if isinstance(sig['timestamp'], str):
+                sig['timestamp'] = datetime.fromisoformat(sig['timestamp'])
+        
+        return signals
+    except Exception as e:
+        logging.error(f"Error getting signals: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
-# Include the router in the main app
+@api_router.post("/watchlist", response_model=WatchlistItem)
+async def add_to_watchlist(item: WatchlistAdd):
+    """
+    Add a symbol to watchlist.
+    """
+    try:
+        # Check if already exists
+        existing = await db.watchlist.find_one({
+            "symbol": item.symbol.upper(),
+            "asset_type": item.asset_type.lower()
+        })
+        
+        if existing:
+            raise HTTPException(status_code=400, detail="Symbol already in watchlist")
+        
+        watchlist_item = WatchlistItem(
+            symbol=item.symbol.upper(),
+            asset_type=item.asset_type.lower()
+        )
+        
+        doc = watchlist_item.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.watchlist.insert_one(doc)
+        
+        return watchlist_item
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error adding to watchlist: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/watchlist", response_model=List[WatchlistItem])
+async def get_watchlist():
+    """
+    Get all watchlist items.
+    """
+    try:
+        items = await db.watchlist.find({}, {"_id": 0}).to_list(1000)
+        
+        for item in items:
+            if isinstance(item['timestamp'], str):
+                item['timestamp'] = datetime.fromisoformat(item['timestamp'])
+        
+        return items
+    except Exception as e:
+        logging.error(f"Error getting watchlist: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/watchlist/{symbol}/{asset_type}")
+async def remove_from_watchlist(symbol: str, asset_type: str):
+    """
+    Remove a symbol from watchlist.
+    """
+    try:
+        result = await db.watchlist.delete_one({
+            "symbol": symbol.upper(),
+            "asset_type": asset_type.lower()
+        })
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Symbol not found in watchlist")
+        
+        return {"message": "Removed from watchlist"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error removing from watchlist: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/pine-script/{symbol}")
+async def get_pine_script(symbol: str):
+    """
+    Generate Pine Script code for a symbol's strategy.
+    """
+    try:
+        # Get latest signal for the symbol
+        signal = await db.signals.find_one(
+            {"symbol": symbol.upper()},
+            {"_id": 0}
+        , sort=[("timestamp", -1)])
+        
+        if not signal:
+            raise HTTPException(status_code=404, detail="No signals found for this symbol")
+        
+        # Generate Pine Script
+        pine_code = pine_service.generate(symbol.upper(), signal)
+        
+        return {"symbol": symbol.upper(), "pine_script": pine_code}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error generating Pine Script: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(
