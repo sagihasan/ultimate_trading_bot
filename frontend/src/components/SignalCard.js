@@ -128,8 +128,8 @@ const SignalCard = ({ signal, onGeneratePineScript }) => {
             
             <Separator className="bg-slate-700/50" />
             
-            {/* Order Type & Confidence */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Order Type, Confidence & Time */}
+            <div className="grid grid-cols-3 gap-4">
               <div className="text-center p-4 rounded-xl bg-slate-800/30 border border-slate-700/50">
                 <div className="text-slate-400 text-sm mb-1">סוג פקודה</div>
                 <div className="text-lg font-bold text-cyan-400" data-testid="order-type">
@@ -140,6 +140,12 @@ const SignalCard = ({ signal, onGeneratePineScript }) => {
                 <div className="text-slate-400 text-sm mb-1">רמת ביטחון</div>
                 <div className={`text-lg font-bold ${getConfidenceColor()}`} data-testid="confidence">
                   {confidencePercent}%
+                </div>
+              </div>
+              <div className="text-center p-4 rounded-xl bg-orange-500/10 border border-orange-500/30">
+                <div className="text-slate-400 text-sm mb-1">⏱️ זמן מומלץ</div>
+                <div className="text-lg font-bold text-orange-400" data-testid="time-in-trade">
+                  {signal.time_in_trade || '2-4 שעות'}
                 </div>
               </div>
             </div>
