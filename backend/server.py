@@ -344,36 +344,63 @@ async def get_daily_best_signal():
         if not all_signals:
             raise HTTPException(status_code=404, detail="No quality signals found today")
         
-        # Find the best signal
-        # Criteria: Highest confidence with best risk/reward ratio
-        best_signal = max(all_signals, key=lambda s: (
-            s['confidence'] * 100 +  # Confidence weight
-            (abs(s['take_profit_2'] - s['entry_price']) / abs(s['entry_price'] - s['stop_loss']) * 10 if s.get('take_profit_2') else 0)  # Risk/Reward weight
-        ))
+        # Separate crypto and stock signals
+        crypto_signals = [s for s in all_signals if s['asset_type'] == 'crypto']
+        stock_signals = [s for s in all_signals if s['asset_type'] == 'stock']
         
-        # Create Signal object and mark as daily best
-        best_signal['is_daily_best'] = True
-        signal = Signal(**best_signal)
+        def score_signal(s):
+            return (
+                s['confidence'] * 100 +  # Confidence weight
+                (abs(s['take_profit_2'] - s['entry_price']) / abs(s['entry_price'] - s['stop_loss']) * 10 if s.get('take_profit_2') else 0)
+            )
         
-        # Save to database
-        doc = signal.model_dump()
-        doc['timestamp'] = doc['timestamp'].isoformat()
-        doc['is_daily_best'] = True
-        await db.signals.insert_one(doc)
+        # Find best crypto signal
+        best_crypto = None
+        if crypto_signals:
+            best_crypto_data = max(crypto_signals, key=score_signal)
+            best_crypto_data['is_daily_best'] = True
+            best_crypto = Signal(**best_crypto_data)
+            
+            # Save to database
+            doc = best_crypto.model_dump()
+            doc['timestamp'] = doc['timestamp'].isoformat()
+            doc['is_daily_best'] = True
+            await db.signals.insert_one(doc)
+        
+        # Find best stock signal
+        best_stock = None
+        if stock_signals:
+            best_stock_data = max(stock_signals, key=score_signal)
+            best_stock_data['is_daily_best'] = True
+            best_stock = Signal(**best_stock_data)
+            
+            # Save to database
+            doc = best_stock.model_dump()
+            doc['timestamp'] = doc['timestamp'].isoformat()
+            doc['is_daily_best'] = True
+            await db.signals.insert_one(doc)
         
         # Cache result for 1 hour
         cache_doc = {
             "date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H"),
-            "signal": doc,
-            "scanned_symbols": len(all_signals),
+            "crypto_signal": best_crypto.model_dump() if best_crypto else None,
+            "stock_signal": best_stock.model_dump() if best_stock else None,
+            "scanned_crypto": len(crypto_signals),
+            "scanned_stocks": len(stock_signals),
             "total_symbols": len(crypto_symbols) + len(stock_symbols),
             "cached_at": datetime.now(timezone.utc).isoformat()
         }
-        await db.daily_best_signal.insert_one(cache_doc)
+        await db.daily_best_signal.replace_one(
+            {"date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H")},
+            cache_doc,
+            upsert=True
+        )
         
         return {
-            "signal": signal,
-            "scanned_symbols": len(all_signals),
+            "crypto_signal": best_crypto,
+            "stock_signal": best_stock,
+            "scanned_crypto": len(crypto_signals),
+            "scanned_stocks": len(stock_signals),
             "total_symbols": len(crypto_symbols) + len(stock_symbols)
         }
         
