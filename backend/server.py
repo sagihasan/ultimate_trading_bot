@@ -423,6 +423,22 @@ async def get_journal_stats(is_paper_trade: Optional[bool] = None):
         logger.error(f"Error getting journal stats: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.get("/education")
+async def get_education_content():
+    """
+    Get all education content.
+    """
+    return {"content": EDUCATION_CONTENT, "guide": TRADING_GUIDE}
+
+@api_router.get("/education/{topic}")
+async def get_education_topic(topic: str):
+    """
+    Get specific education topic.
+    """
+    if topic in EDUCATION_CONTENT:
+        return EDUCATION_CONTENT[topic]
+    raise HTTPException(status_code=404, detail="Topic not found")
+
 @api_router.post("/daily-best-signal")
 async def get_daily_best_signal():
     """
