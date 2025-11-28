@@ -17,6 +17,7 @@ from services.ai_prediction_service import AIPredictionService
 from services.signal_generator_service import SignalGeneratorService
 from services.pine_script_generator import PineScriptGenerator
 from services.news_service import NewsService
+from services.risk_calculator_service import RiskCalculatorService
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
