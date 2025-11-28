@@ -284,7 +284,7 @@ const Dashboard = () => {
               <div className="space-y-6">
                 {/* Both Signals Header */}
                 <div className="glass rounded-2xl p-6 border border-yellow-500/30">
-                  <h2 className="text-2xl font-bold text-yellow-400 mb-4">🏆 אותות היום - TOP 200 סימבולים</h2>
+                  <h2 className="text-2xl font-bold text-yellow-400 mb-4">🏆 אותות היום - TOP 50 הסימבולים המובילים</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {dailyBestSignal.crypto_signal && (
                       <Button
