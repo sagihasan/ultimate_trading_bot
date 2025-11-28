@@ -109,6 +109,16 @@ class TradeJournalEntry(BaseModel):
     notes: Optional[str] = None
     is_paper_trade: bool = True  # Default to paper trading
 
+class PortfolioTransaction(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    type: str  # 'INITIAL', 'DEPOSIT', 'WITHDRAWAL'
+    amount: float
+    is_paper_trade: bool = True
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    notes: Optional[str] = None
+
 # Routes
 @api_router.get("/")
 async def root():
