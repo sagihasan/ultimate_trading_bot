@@ -36,6 +36,7 @@ technical_service = TechnicalAnalysisService()
 ai_service = AIPredictionService()
 signal_service = SignalGeneratorService()
 pine_service = PineScriptGenerator()
+news_service = NewsService()
 
 # Models
 class AnalyzeRequest(BaseModel):
