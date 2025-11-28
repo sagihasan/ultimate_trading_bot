@@ -167,8 +167,8 @@ const Dashboard = () => {
               <div className="flex items-center gap-4">
                 <div className="text-4xl">🏆</div>
                 <div>
-                  <h3 className="text-2xl font-bold text-yellow-400">אות היום</h3>
-                  <p className="text-slate-400 mt-1">סריקה אוטומטית של כל השוק - TOP 50 סימבולים</p>
+                  <h3 className="text-2xl font-bold text-yellow-400">אות היום - סריקת שוק מלאה</h3>
+                  <p className="text-slate-400 mt-1">🪙 TOP 100 קריפטו + 📈 TOP 100 מניות = 200 סימבולים!</p>
                 </div>
               </div>
               <Button
