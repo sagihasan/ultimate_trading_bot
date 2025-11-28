@@ -150,6 +150,42 @@ const SignalCard = ({ signal, onGeneratePineScript }) => {
               </div>
             </div>
             
+            {/* News Safety Check */}
+            {signal.news_check && (
+              <div className={`p-4 rounded-xl border ${
+                signal.news_check.safety_level === 'SAFE' ? 'bg-green-500/10 border-green-500/30' :
+                signal.news_check.safety_level === 'CAUTION' ? 'bg-yellow-500/10 border-yellow-500/30' :
+                'bg-red-500/10 border-red-500/30'
+              }`} data-testid="news-safety-check">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">
+                    {signal.news_check.safety_level === 'SAFE' ? '✅' :
+                     signal.news_check.safety_level === 'CAUTION' ? '⚠️' : '🔴'}
+                  </div>
+                  <div className="flex-1">
+                    <div className={`text-sm font-semibold mb-2 ${
+                      signal.news_check.safety_level === 'SAFE' ? 'text-green-400' :
+                      signal.news_check.safety_level === 'CAUTION' ? 'text-yellow-400' :
+                      'text-red-400'
+                    }`}>
+                      {signal.news_check.safety_level === 'SAFE' ? '✅ בטוח למסחר' :
+                       signal.news_check.safety_level === 'CAUTION' ? '⚠️ סחור בזהירות' :
+                       '🔴 המתן - אירוע משמעותי'}
+                    </div>
+                    {signal.news_check.warnings && signal.news_check.warnings.length > 0 ? (
+                      <div className="space-y-1">
+                        {signal.news_check.warnings.map((warning, idx) => (
+                          <p key={idx} className="text-xs text-slate-300">• {warning}</p>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-300">אין אירועי חדשות משמעותיים</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {/* AI Prediction */}
             <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30">
               <div className="text-sm font-semibold text-purple-400 mb-2">חיזוי AI</div>
