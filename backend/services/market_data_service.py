@@ -29,7 +29,8 @@ class MarketDataService:
     
     async def _get_stock_data(self, symbol: str) -> Optional[Dict[str, Any]]:
         """
-        Get stock data from Yahoo Finance.
+        Get intraday stock data from Yahoo Finance (for day trading).
+        Uses 15-minute intervals over the last 7 days.
         """
         try:
             ticker = yf.Ticker(symbol)
@@ -41,8 +42,12 @@ class MarketDataService:
             if not current_price:
                 return None
             
-            # Get historical data (60 days)
-            hist = ticker.history(period='60d')
+            # Get intraday data (7 days, 15-minute intervals)
+            hist = ticker.history(period='7d', interval='15m')
+            
+            if hist.empty:
+                # Fallback to hourly if 15m not available
+                hist = ticker.history(period='7d', interval='1h')
             
             if hist.empty:
                 return None
@@ -57,7 +62,8 @@ class MarketDataService:
                     'low': hist['Low'].tolist(),
                     'volume': hist['Volume'].tolist()
                 },
-                'volume_24h': float(hist['Volume'].iloc[-1]) if len(hist) > 0 else 0
+                'volume_24h': float(hist['Volume'].iloc[-1]) if len(hist) > 0 else 0,
+                'timeframe': '15m'
             }
         except Exception as e:
             logger.error(f"Error fetching stock data: {str(e)}")
