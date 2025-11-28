@@ -113,9 +113,14 @@ const Dashboard = () => {
     }
   };
 
-  const scanDailyBestSignal = async () => {
+  const scanDailyBestSignal = async (forceRefresh = false) => {
     setScanningMarket(true);
-    toast.info('🔍 סורק את כל השוק (200 סימבולים)... זה ייקח 3-5 דקות');
+    
+    if (forceRefresh) {
+      toast.info('🔄 מרענן... סורק מחדש 50 סימבולים (2-3 דקות)');
+    } else {
+      toast.info('🔍 טוען אותות היום...');
+    }
     
     try {
       const response = await axios.post(`${API}/daily-best-signal`);
@@ -129,7 +134,13 @@ const Dashboard = () => {
       }
       
       const totalScanned = response.data.scanned_crypto + response.data.scanned_stocks;
-      toast.success(`🏆 נמצאו אותות! סרקתי ${totalScanned} סימבולים איכותיים מתוך ${response.data.total_symbols}`);
+      
+      if (response.data.from_cache) {
+        const scanTime = new Date(response.data.cached_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+        toast.success(`✅ אותות היום (נסרקו ב-${scanTime})`);
+      } else {
+        toast.success(`🏆 נמצאו אותות חדשים! סרקתי ${totalScanned} סימבולים מתוך ${response.data.total_symbols}`);
+      }
     } catch (error) {
       console.error('Error scanning market:', error);
       toast.error(error.response?.data?.detail || 'שגיאה בסריקת השוק');
