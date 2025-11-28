@@ -245,14 +245,24 @@ async def get_daily_best_signal():
     Scans TOP 50 symbols (20 crypto + 30 stocks).
     """
     try:
-        # Check if we have a cached result from the last hour
+        # Check if we have a cached result from today (24 hour cache)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         cached = await db.daily_best_signal.find_one(
-            {"date": datetime.now(timezone.utc).strftime("%Y-%m-%d-%H")},
+            {"date": today},
             {"_id": 0}
         )
         
         if cached:
-            return cached
+            # Return cached result with scan time info
+            return {
+                "crypto_signal": Signal(**cached['crypto_signal']) if cached.get('crypto_signal') else None,
+                "stock_signal": Signal(**cached['stock_signal']) if cached.get('stock_signal') else None,
+                "scanned_crypto": cached.get('scanned_crypto', 0),
+                "scanned_stocks": cached.get('scanned_stocks', 0),
+                "total_symbols": cached.get('total_symbols', 0),
+                "cached_at": cached.get('cached_at'),
+                "from_cache": True
+            }
         
         # TOP 25 CRYPTO - Most popular and liquid
         crypto_symbols = [
