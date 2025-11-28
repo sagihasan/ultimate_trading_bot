@@ -300,6 +300,128 @@ async def check_news_safety(symbol: str, asset_type: str = "crypto"):
         logger.error(f"Error checking news safety: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.post("/risk-calculator")
+async def calculate_risk(calc: RiskCalculation):
+    """
+    Calculate position size and risk parameters.
+    """
+    try:
+        position_calc = risk_calculator.calculate_position(
+            account_size=calc.account_size,
+            risk_percentage=calc.risk_percentage,
+            entry_price=calc.entry_price,
+            stop_loss=calc.stop_loss,
+            leverage=calc.leverage
+        )
+        
+        # Determine direction
+        direction = "LONG" if calc.entry_price < calc.stop_loss else "SHORT"
+        
+        # Calculate profit targets
+        profit_targets = risk_calculator.calculate_profit_targets(
+            entry_price=calc.entry_price,
+            stop_loss=calc.stop_loss,
+            position_size=position_calc['position_size'],
+            direction=direction
+        )
+        
+        return {
+            "position": position_calc,
+            "profit_targets": profit_targets,
+            "direction": direction
+        }
+    except Exception as e:
+        logger.error(f"Error in risk calculator: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/journal")
+async def add_journal_entry(entry: TradeJournalEntry):
+    """
+    Add a trade to journal.
+    """
+    try:
+        doc = entry.model_dump()
+        doc['entry_date'] = doc['entry_date'].isoformat()
+        if doc.get('exit_date'):
+            doc['exit_date'] = doc['exit_date'].isoformat()
+        
+        await db.trade_journal.insert_one(doc)
+        return {"message": "העסקה נוספה ליומן", "id": entry.id}
+    except Exception as e:
+        logger.error(f"Error adding journal entry: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/journal", response_model=List[TradeJournalEntry])
+async def get_journal(is_paper_trade: Optional[bool] = None, limit: int = 50):
+    """
+    Get trade journal entries.
+    """
+    try:
+        query = {}
+        if is_paper_trade is not None:
+            query['is_paper_trade'] = is_paper_trade
+        
+        entries = await db.trade_journal.find(query, {"_id": 0}).sort("entry_date", -1).limit(limit).to_list(limit)
+        
+        # Convert ISO strings back to datetime
+        for entry in entries:
+            if isinstance(entry['entry_date'], str):
+                entry['entry_date'] = datetime.fromisoformat(entry['entry_date'])
+            if entry.get('exit_date') and isinstance(entry['exit_date'], str):
+                entry['exit_date'] = datetime.fromisoformat(entry['exit_date'])
+        
+        return entries
+    except Exception as e:
+        logger.error(f"Error getting journal: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/journal/stats")
+async def get_journal_stats(is_paper_trade: Optional[bool] = None):
+    """
+    Get trading statistics from journal.
+    """
+    try:
+        query = {}
+        if is_paper_trade is not None:
+            query['is_paper_trade'] = is_paper_trade
+        
+        all_entries = await db.trade_journal.find(query, {"_id": 0}).to_list(1000)
+        
+        total_trades = len(all_entries)
+        if total_trades == 0:
+            return {
+                "total_trades": 0,
+                "win_rate": 0,
+                "total_profit_loss": 0,
+                "average_win": 0,
+                "average_loss": 0,
+                "largest_win": 0,
+                "largest_loss": 0
+            }
+        
+        wins = [e for e in all_entries if e.get('result') == 'WIN']
+        losses = [e for e in all_entries if e.get('result') == 'LOSS']
+        
+        total_profit_loss = sum(e.get('profit_loss', 0) for e in all_entries if e.get('profit_loss'))
+        
+        win_profits = [e.get('profit_loss', 0) for e in wins if e.get('profit_loss')]
+        loss_amounts = [e.get('profit_loss', 0) for e in losses if e.get('profit_loss')]
+        
+        return {
+            "total_trades": total_trades,
+            "wins": len(wins),
+            "losses": len(losses),
+            "win_rate": round((len(wins) / total_trades * 100), 2) if total_trades > 0 else 0,
+            "total_profit_loss": round(total_profit_loss, 2),
+            "average_win": round(sum(win_profits) / len(win_profits), 2) if win_profits else 0,
+            "average_loss": round(sum(loss_amounts) / len(loss_amounts), 2) if loss_amounts else 0,
+            "largest_win": round(max(win_profits), 2) if win_profits else 0,
+            "largest_loss": round(min(loss_amounts), 2) if loss_amounts else 0
+        }
+    except Exception as e:
+        logger.error(f"Error getting journal stats: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.post("/daily-best-signal")
 async def get_daily_best_signal():
     """
