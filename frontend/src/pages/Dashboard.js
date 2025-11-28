@@ -39,10 +39,21 @@ const Dashboard = () => {
       });
       
       setSignal(response.data);
-      toast.success(`ניתוח הושלם עבור ${symbol.toUpperCase()}`);
+      toast.success(`✅ ניתוח הושלם עבור ${symbol.toUpperCase()}`);
     } catch (error) {
       console.error('Error analyzing:', error);
-      toast.error(error.response?.data?.detail || 'שגיאה בניתוח הסימבול');
+      
+      // Better error messages
+      let errorMsg = 'שגיאה בניתוח הסימבול';
+      if (error.response?.status === 404) {
+        errorMsg = `❌ סימבול ${symbol.toUpperCase()} לא נמצא או לא זמין. אנא וודא שהסימבול נכון.`;
+      } else if (error.response?.data?.detail) {
+        errorMsg = `❌ ${error.response.data.detail}`;
+      } else if (error.message.includes('Network Error')) {
+        errorMsg = '❌ בעיית תקשורת עם השרת. אנא נסה שוב.';
+      }
+      
+      toast.error(errorMsg, { duration: 5000 });
     } finally {
       setLoading(false);
     }
