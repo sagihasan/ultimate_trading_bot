@@ -18,6 +18,7 @@ from services.signal_generator_service import SignalGeneratorService
 from services.pine_script_generator import PineScriptGenerator
 from services.news_service import NewsService
 from services.risk_calculator_service import RiskCalculatorService
+from services.portfolio_service import PortfolioService
 from education_content import EDUCATION_CONTENT, TRADING_GUIDE
 
 ROOT_DIR = Path(__file__).parent
