@@ -262,7 +262,48 @@ const Dashboard = () => {
 
           {/* Analysis Tab */}
           <TabsContent value="analysis" className="space-y-6 animate-fadeIn">
-            {signal ? (
+            {dailyBestSignal && (dailyBestSignal.crypto_signal || dailyBestSignal.stock_signal) ? (
+              <div className="space-y-6">
+                {/* Both Signals Header */}
+                <div className="glass rounded-2xl p-6 border border-yellow-500/30">
+                  <h2 className="text-2xl font-bold text-yellow-400 mb-4">🏆 אותות היום - TOP 200 סימבולים</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {dailyBestSignal.crypto_signal && (
+                      <Button
+                        onClick={() => setSignal(dailyBestSignal.crypto_signal)}
+                        className="h-auto p-6 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 hover:from-cyan-500/30 hover:to-blue-500/30 border-2 border-cyan-500/50"
+                      >
+                        <div className="text-right w-full">
+                          <div className="text-xl font-bold text-cyan-400 mb-2">🪙 אות קריפטו</div>
+                          <div className="text-2xl font-bold text-white">{dailyBestSignal.crypto_signal.symbol}</div>
+                          <div className="text-lg text-green-400">{dailyBestSignal.crypto_signal.direction} • {(dailyBestSignal.crypto_signal.confidence * 100).toFixed(0)}%</div>
+                        </div>
+                      </Button>
+                    )}
+                    {dailyBestSignal.stock_signal && (
+                      <Button
+                        onClick={() => setSignal(dailyBestSignal.stock_signal)}
+                        className="h-auto p-6 bg-gradient-to-r from-purple-500/20 to-pink-500/20 hover:from-purple-500/30 hover:to-pink-500/30 border-2 border-purple-500/50"
+                      >
+                        <div className="text-right w-full">
+                          <div className="text-xl font-bold text-purple-400 mb-2">📈 אות מניות</div>
+                          <div className="text-2xl font-bold text-white">{dailyBestSignal.stock_signal.symbol}</div>
+                          <div className="text-lg text-green-400">{dailyBestSignal.stock_signal.direction} • {(dailyBestSignal.stock_signal.confidence * 100).toFixed(0)}%</div>
+                        </div>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Selected Signal Display */}
+                {signal && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <SignalCard signal={signal} onGeneratePineScript={() => generatePineScript(signal.symbol)} />
+                    <TechnicalIndicators indicators={signal.indicators} />
+                  </div>
+                )}
+              </div>
+            ) : signal ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <SignalCard signal={signal} onGeneratePineScript={() => generatePineScript(signal.symbol)} />
                 <TechnicalIndicators indicators={signal.indicators} />
