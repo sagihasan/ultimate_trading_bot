@@ -57,6 +57,7 @@ class Signal(BaseModel):
     indicators: Dict[str, Any]
     ai_prediction: str
     is_daily_best: Optional[bool] = False
+    time_in_trade: Optional[str] = None  # Recommended time to hold position
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class WatchlistItem(BaseModel):
