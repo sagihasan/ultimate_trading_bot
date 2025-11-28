@@ -113,6 +113,23 @@ const Dashboard = () => {
     }
   };
 
+  const scanDailyBestSignal = async () => {
+    setScanningMarket(true);
+    toast.info('🔍 סורק את כל השוק... זה ייקח 2-3 דקות');
+    
+    try {
+      const response = await axios.post(`${API}/daily-best-signal`);
+      setDailyBestSignal(response.data);
+      setSignal(response.data.signal);
+      toast.success(`🏆 נמצא! סרקתי ${response.data.scanned_symbols} מתוך ${response.data.total_symbols} סימבולים`);
+    } catch (error) {
+      console.error('Error scanning market:', error);
+      toast.error(error.response?.data?.detail || 'שגיאה בסריקת השוק');
+    } finally {
+      setScanningMarket(false);
+    }
+  };
+
   React.useEffect(() => {
     loadWatchlist();
   }, []);
