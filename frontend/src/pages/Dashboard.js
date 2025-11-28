@@ -27,6 +27,7 @@ const Dashboard = () => {
   const [pineScriptData, setPineScriptData] = useState(null);
   const [scanningMarket, setScanningMarket] = useState(false);
   const [dailyBestSignal, setDailyBestSignal] = useState(null);
+  const [economicCalendar, setEconomicCalendar] = useState(null);
 
   const analyzeSymbol = async () => {
     if (!symbol.trim()) {
