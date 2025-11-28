@@ -451,6 +451,56 @@ async def get_education_topic(topic: str):
         return EDUCATION_CONTENT[topic]
     raise HTTPException(status_code=404, detail="Topic not found")
 
+@api_router.post("/portfolio/transaction")
+async def add_portfolio_transaction(transaction: PortfolioTransaction):
+    """
+    Add portfolio transaction (deposit, withdrawal, initial).
+    """
+    try:
+        doc = transaction.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.portfolio_transactions.insert_one(doc)
+        return {"message": "העסקה נוספה", "id": transaction.id}
+    except Exception as e:
+        logger.error(f"Error adding transaction: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/portfolio/stats")
+async def get_portfolio_stats(is_paper_trade: bool = True):
+    """
+    Get portfolio statistics.
+    """
+    try:
+        stats = await portfolio_service.get_portfolio_stats(db, is_paper_trade)
+        return stats
+    except Exception as e:
+        logger.error(f"Error getting portfolio stats: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/portfolio/auto-scaling")
+async def check_auto_scaling():
+    """
+    Check if ready for auto-scaling (real trading only).
+    """
+    try:
+        result = await portfolio_service.check_auto_scaling(db)
+        return result
+    except Exception as e:
+        logger.error(f"Error checking auto-scaling: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/personal-learning")
+async def get_personal_learning():
+    """
+    Get personalized trading insights based on history.
+    """
+    try:
+        insights = await portfolio_service.apply_personal_learning(db)
+        return insights
+    except Exception as e:
+        logger.error(f"Error getting personal learning: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.post("/daily-best-signal")
 async def get_daily_best_signal():
     """
