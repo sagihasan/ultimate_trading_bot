@@ -292,6 +292,9 @@ const Dashboard = () => {
             <TabsTrigger value="watchlist" className="data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-400">
               רשימת מעקב ({watchlist.length})
             </TabsTrigger>
+            <TabsTrigger value="education" className="data-[state=active]:bg-orange-500/20 data-[state=active]:text-orange-400">
+              📚 לימוד
+            </TabsTrigger>
           </TabsList>
 
           {/* Analysis Tab */}
