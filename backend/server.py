@@ -41,6 +41,7 @@ signal_service = SignalGeneratorService()
 pine_service = PineScriptGenerator()
 news_service = NewsService()
 risk_calculator = RiskCalculatorService()
+portfolio_service = PortfolioService()
 
 # Models
 class AnalyzeRequest(BaseModel):
